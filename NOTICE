@@ -1,0 +1,33 @@
+NOTICE
+
+1. Code license
+   The MIT License in the LICENSE file applies to the application source code
+   in this repository (HTML, CSS, JavaScript, Java, Gradle scripts and docs).
+
+2. Question bank and study content
+   The following content is NOT covered by the MIT License:
+   - web/data_manifest.js and web/data_q/
+   - web/kb_manifest.js and web/kb_q/
+   - web/kg_manifest.js and web/kg_q/
+   - web/skp_manifest.js, web/skp_q/ and web/skp_concepts.js
+   - web/images/ and web/image_supplements.js
+   - any question text, options, answers, explanations, knowledge-point notes,
+     or images embedded in the files above
+
+   This content was compiled and edited from public study materials for
+   personal learning and study exchange only. Copyright and other rights in
+   the original questions, explanations and images remain with their
+   respective authors or rights holders. If you are a rights holder and
+   believe content in this repository infringes your rights, please open an
+   Issue and the maintainer will remove or revise the affected content.
+
+3. Disclaimer
+   This project is not affiliated with any medical examination authority,
+   publisher or training platform. Questions and explanations may contain
+   errors and are provided for study reference only; they are not medical
+   advice, diagnosis guidance, or official examination answers.
+
+4. Third-party services
+   The optional AI assistant sends requests directly from the user's browser
+   to the model endpoint configured by the user (default: DeepSeek). No API
+   key or request data is collected by the project maintainer.

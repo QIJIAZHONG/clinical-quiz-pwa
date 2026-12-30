@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9f5ee">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="临床题库">
+<title>临床一类题库 · 个人刷题</title>
+<link rel="manifest" href="manifest.webmanifest?v=20261229-v2-5-1">
+<link rel="icon" type="image/png" sizes="192x192" href="app_icon_192.png?v=20261229-v2-5-1">
+<link rel="apple-touch-icon" href="app_icon_180.png?v=20261229-v2-5-1">
+<link rel="stylesheet" href="styles.css?v=20261229-v2-5-1">
+<link rel="stylesheet" href="design_v2.css?v=20261229-v2-5-1">
+<link rel="stylesheet" href="design_v3.css?v=20261229-v2-5-1">
+</head>
+<body>
+<div class="intro-splash" id="introSplash" hidden aria-hidden="true">
+  <div class="intro-splash-stage">
+    <svg class="intro-bg-lines" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g class="intro-grid">
+        <path d="M0 120 H400 M0 240 H400 M0 360 H400 M0 480 H400 M0 600 H400 M0 720 H400"/>
+        <path d="M80 0 V800 M160 0 V800 M240 0 V800 M320 0 V800"/>
+      </g>
+      <path class="intro-ecg-ghost" d="M-20 520 H70 L92 520 L104 470 L120 580 L136 500 L150 520 H215 L232 520 L244 492 L258 552 L272 520 H420"/>
+    </svg>
+    <div class="intro-brand">
+      <div class="intro-emblem">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <rect class="emblem-frame" x="10" y="10" width="100" height="100" rx="28" pathLength="1"/>
+          <path class="emblem-glyph" transform="translate(6 -4) scale(0.9)" d="M88.8 27.1V32.2Q84.5 31.9 77.3 31.9H34.9V84.4H81.7Q87.4 84.4 91 83.8V88.9Q87.4 88.6 80.9 88.6H29Q29.3 82.1 29.3 79V36.1Q29.3 31.9 29 27.4H76.7Q84.8 27.4 88.8 27.1ZM53.4 43.1H72.5Q77.8 43.1 82.9 42.9V47.9Q78.1 47.6 72.5 47.6H65.8Q65.5 53.2 65.2 58.3H75.3Q81.7 58.3 86.2 58V63Q81.7 62.8 75.6 62.8H64.3L64.1 64.2Q70.5 67 76.1 70.3Q81.7 73.7 85.4 76.5Q82.6 78.2 80.6 81.3Q76.1 76.8 70.9 73.4Q65.8 70.1 62.1 68.7Q58.5 73.1 54.5 75.8Q50.6 78.5 43.3 82.1Q41.3 79.3 38 76.8Q47.2 74.6 51.9 71.3Q56.5 68.1 58.2 62.8H50.3Q44.1 62.8 39.7 63V58Q44.1 58.3 50.3 58.3H59Q59.6 53.2 59.6 47.6H50.3Q49.2 49.6 48.1 51.1Q47 52.7 45 54.1Q43 52.7 39.7 51Q43.3 47.9 45.7 44.5Q48.1 41.2 50.3 35.6Q53.4 37 57.6 38.1Q55.1 40.3 53.4 43.1Z" pathLength="1"/>
+          <path class="emblem-ecg" d="M8 96 H28 L35 91 L42 101 L50 82 L58 100 L64 94 L68 96 H112" pathLength="1"/>
+          <circle class="emblem-node n1" cx="10" cy="10" r="2.4"/>
+          <circle class="emblem-node n2" cx="110" cy="110" r="2.4"/>
+        </svg>
+      </div>
+      <div class="intro-title">临床题库</div>
+      <div class="intro-rule"><span></span></div>
+      <div class="intro-sub">临床一类题库 · 详细解析版</div>
+      <div class="intro-meta"><span>— 道精析题</span><i></i><span>— 个学科</span><i></i><span>— 个考点</span></div>
+    </div>
+  </div>
+  <button type="button" class="intro-splash-skip" id="introSplashSkip">跳过</button>
+</div>
+<header class="topbar">
+  <div class="topbar-start"><button class="icon-btn" id="subjectToggle" aria-label="显示或隐藏科目">☰</button><div class="brand"><div class="brand-mark">医</div><div><h1>临床一类题库</h1><p>全科题库 · 个人学习版</p></div></div></div>
+  <div class="topbar-end" id="topbarEnd"><button class="outline-btn topbar-icon-btn tools-menu-btn" id="toolsMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu" aria-label="工具：重置、问 AI、笔记、笔记夹" title="工具"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button class="outline-btn topbar-kp-btn" id="openKnowledgeBtn" type="button" aria-label="打开考点知识库" title="考点库">◈<span>考点库</span></button><button class="outline-btn topbar-icon-btn settings-open-btn" id="openSettings" type="button" aria-label="筛选与设置" title="筛选与设置"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+  <div class="tools-menu" id="toolsMenu" hidden role="menu">
+    <button type="button" class="tools-menu-item" id="resetQuestionBtn" role="menuitem" aria-label="重置本题">↻<span>重置</span></button>
+    <button type="button" class="tools-menu-item" id="askQuestionAi" role="menuitem" aria-label="向 AI 询问这道题">✦<span>问 AI</span></button>
+    <button type="button" class="tools-menu-item" id="noteToggle" role="menuitem" aria-label="本题笔记">✎<span id="noteButtonLabel">笔记</span></button>
+    <button type="button" class="tools-menu-item" id="notesBookBtn" role="menuitem" aria-label="全部笔记">▤<span>笔记<i id="notesBookCount">0</i></span></button>
+  </div></div>
+</header>
+<main class="shell" id="mainView">
+  <section class="workspace" id="workspace">
+    <aside class="sidebar" id="subjectDrawer"><div class="side-label">选择科目</div><div class="subject-tabs" id="subjectTabs"></div></aside>
+    <section class="quiz-panel">
+      <div class="toolbar"><div class="crumb" id="crumb">外科 · 全部题目</div><div class="qinfo-bar" id="qInfoBar"></div><button class="home-tool-btn mobile-settings-shortcut" id="openSettingsInline" aria-label="筛选与设置" title="筛选与设置">⚙<span>设置</span></button></div>
+      <section class="exam-bar" id="examBar" hidden><span class="exam-timer" id="examTimer">00:00</span><span class="grow" id="examProgress">模拟考试</span><button type="button" class="exam-btn" id="examQuit">退出</button><button type="button" class="exam-btn primary" id="examSubmit">交卷</button></section>
+      <div class="today-strip" id="todayStrip"></div>
+      <div class="progress-row"><div class="progress-track"><span id="progressBar"></span></div><span id="progressText">0 / 0</span></div>
+      <article class="question-card" id="questionCard"><div class="empty-state"><div class="empty-icon">✦</div><h3>正在载入题库</h3><p>请稍等</p></div></article>
+      <section class="question-note" id="questionNote" hidden><div class="note-heading"><strong>本题笔记</strong><span id="noteSaveState">仅保存在本机</span><button class="text-btn" id="closeNote">收起</button></div><label class="note-target" id="noteTargetLabel" hidden>笔记对应小题<select id="noteTarget"></select></label><textarea id="questionNoteText" placeholder="记录易错点、知识补充或复习提醒…"></textarea><div class="note-actions"><button class="text-btn" id="exportCurrentNote">导出本题笔记</button><span id="currentNoteExportStatus" role="status"></span></div></section>
+      <section class="answer-sheet" id="answerSheet" aria-label="答题卡" hidden><div class="sheet-head"><strong>答题卡</strong><span id="sheetHint">点击题号可直接跳转</span><label class="sheet-jump">跳转<input id="sheetJump" type="number" min="1" placeholder="题号"><button class="text-btn" id="sheetJumpBtn">确定</button></label><div class="sheet-legend"><i class="sheet-dot unanswered"></i>未作答<i class="sheet-dot correct"></i>正确<i class="sheet-dot wrong"></i>错误</div></div><div id="answerSheetGrid" class="answer-sheet-grid"></div></section>
+      <nav class="nav-row" aria-label="题目导航"><button class="nav-btn secondary" id="prevBtn">← 上一题</button><button class="nav-btn sheet-toggle" id="sheetToggle" aria-expanded="false">答题卡</button><button class="nav-btn primary" id="nextBtn">下一题 →</button></nav>
+    </section>
+  </section>
+  <footer><span>把碎片时间，变成稳定的临床积累</span><span>仅供个人学习使用 · 答题与笔记保存在本机</span></footer>
+</main>
+<section class="notes-page" id="notesPage" hidden><div class="settings-heading"><button class="icon-btn" id="notesBack" aria-label="返回刷题">←</button><div><strong>我的笔记</strong><span id="notesCountLabel">0 条</span></div></div><div class="notes-toolbar"><input id="notesSearch" placeholder="搜索笔记或题干" autocomplete="off"><select id="notesSubject" class="source-select"><option value="all">全部科目</option></select></div><div class="notes-list" id="notesList"></div></section>
+<section class="knowledge-page" id="knowledgePage" hidden>
+  <div class="kp-head">
+    <button class="icon-btn" id="knowledgeBack" aria-label="返回刷题">←</button>
+    <div class="kp-head-title"><strong>考点库</strong><span id="kpCountLabel">—</span></div>
+    <div class="kp-view-toggle" role="tablist" aria-label="考点库视图切换">
+      <button type="button" class="kp-view-btn active" id="kpViewTocBtn" data-kp-view="toc">章节导航</button>
+      <button type="button" class="kp-view-btn" id="kpViewListBtn" data-kp-view="list">全部考点清单</button>
+    </div>
+    <button class="outline-btn kp-random-btn" id="kpRandomBtn" type="button">随机一个</button>
+  </div>
+  <!-- 章节导航（默认视图：学科 › 篇 › 章 › 节 › 考点） -->
+  <div class="kp-toc-view" id="kpTocView">
+    <div class="kp-toc-toolbar">
+      <label class="kp-search"><span aria-hidden="true">⌕</span><input id="kpTocSearch" type="search" placeholder="跨章节关键词搜索：知识点 + 所属学科 › 篇 › 章 › 节…" autocomplete="off"></label>
+      <span class="kp-search-count" id="kpTocSearchCount"></span>
+    </div>
+    <div class="kp-subjects" id="kpTocSubjects"></div>
+    <div id="kpTocBody"></div>
+  </div>
+  <!-- 全部考点清单（兜底，次级视图） -->
+  <div class="kp-list-view" id="kpListView" hidden>
+    <section class="kp-hero">
+      <div class="kp-hero-copy">
+        <span class="kp-eyebrow">KNOWLEDGE LIST</span>
+        <h2>全部考点清单</h2>
+        <p id="kpHeroDesc">按学科与关键词浏览全部考点，点击卡片进入复习页。</p>
+      </div>
+      <div class="kp-hero-stats" id="kpHeroStats"></div>
+    </section>
+    <div class="kp-toolbar">
+      <label class="kp-search"><span aria-hidden="true">⌕</span><input id="kpSearch" type="search" placeholder="搜索考点、学科、章节、关键词、题眼…" autocomplete="off"></label>
+      <span class="kp-search-count" id="kpSearchCount"></span>
+    </div>
+    <div class="kp-subjects" id="kpSubjects"></div>
+    <div class="kp-featured" id="kpFeatured"></div>
+    <div class="kp-grid" id="kpList"></div>
+    <div class="kp-more-row"><button class="outline-btn" id="kpMoreBtn" type="button" hidden>加载更多考点</button></div>
+  </div>
+  <div class="kp-map-view" id="kpMapView" hidden>
+    <div class="kp-map-crumb" id="kpMapCrumb"></div>
+    <div class="kp-map-body" id="kpMapBody"></div>
+  </div>
+  <article class="kp-detail" id="kpDetailView" hidden></article>
+</section>
+<section class="skp-panel" id="skpPanel" hidden>
+  <div class="skp-head">
+    <button class="icon-btn" id="skpBack" aria-label="返回刷题">←</button>
+    <div class="skp-head-title"><strong>本题知识点 · 单题精析</strong><span id="skpCountLabel">—</span></div>
+    <button type="button" class="skp-fold-btn" id="skpFoldAll" data-skp-fold="open">展开全部</button>
+  </div>
+  <div class="skp-body" id="skpBody"></div>
+</section>
+<section class="settings-page" id="settingsPage" hidden>
+  <div class="settings-heading"><button class="icon-btn" id="settingsBack" aria-label="返回">←</button><div><strong id="settingsHeadingTitle">设置</strong><span id="settingsSubjectLabel">外科</span></div><span class="settings-ver" id="settingsVer">2.5.1</span></div>
+  <div class="settings-content">
+    <!-- ============ 设置首页 ============ -->
+    <div class="settings-panel" data-settings-panel="home">
+      <section class="settings-card settings-stats"><div><b id="totalCount">0</b><span>当前题库</span></div><div><b id="answerCount">0</b><span>已有答案</span></div><div><b id="doneCount">0</b><span>已作答</span></div><div><b id="accuracy">—</b><span>正确率</span></div></section>
+      <div class="settings-group-title"><span>学习与练习</span></div>
+      <div class="settings-menu">
+        <button class="settings-menu-item" type="button" data-settings-open="practice"><span class="smi-ico">◎</span><div><b>练习范围与筛选</b><small>练习模式 · 题型多选 · 教材章节 · 关键词 · 来源</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="group"><span class="smi-ico">▦</span><div><b>组题与重置</b><small>按当前筛选组题 · 随机组题 · 重置进度</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="exam"><span class="smi-ico">◷</span><div><b>模拟考试</b><small>随机抽题 · 限时作答 · 交卷判分与错题复盘</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="knowledge"><span class="smi-ico">◈</span><div><b>考点显示与考点库</b><small>题目页考点显示开关 · 打开考点库 · 教材版次与页码</small></div><em>→</em></button>
+      </div>
+      <div class="settings-group-title"><span>数据与外观</span></div>
+      <div class="settings-menu">
+        <button class="settings-menu-item" type="button" data-settings-open="appearance"><span class="smi-ico">◐</span><div><b>外观、阅读与音效</b><small>主题 · 字体 · 字号 · 界面音效 · 重播开场动画</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="notes"><span class="smi-ico">✎</span><div><b>学习笔记导出</b><small>按范围导出 Markdown 文档或 JSON 备份</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="backup"><span class="smi-ico">⇅</span><div><b>学习数据备份</b><small>备份与恢复答题记录、错题、收藏、修订和笔记</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="ai"><span class="smi-ico">✦</span><div><b>DeepSeek 学习助手</b><small>API Key · 模型 · 生成学习分析报告</small></div><em>→</em></button>
+      </div>
+      <div class="settings-group-title"><span>统计与说明</span></div>
+      <div class="settings-menu">
+        <button class="settings-menu-item" type="button" data-settings-open="stats"><span class="smi-ico">▥</span><div><b>学习统计</b><small>今日答题 · 连续学习 · 近 7 天趋势 · 薄弱章节</small></div><em>→</em></button>
+        <button class="settings-menu-item" type="button" data-settings-open="about"><span class="smi-ico">ⓘ</span><div><b>题库与教材说明</b><small>题库质量口径 · 考点库与人卫教材章节定位说明</small></div><em>→</em></button>
+      </div>
+    </div>
+
+    <!-- ============ 练习范围与筛选 ============ -->
+    <div class="settings-panel" data-settings-panel="practice" hidden>
+      <div class="settings-panel-head"><h2>练习范围与筛选</h2><p>题型、章节、关键词与来源可以叠加使用；修改后立即生效。</p></div>
+      <section class="settings-card"><h2>练习范围</h2><div class="mode-list settings-modes" id="modeList">
+        <button data-mode="all" class="mode-btn active"><span>全部题目</span><em id="allModeCount">0</em></button><button data-mode="unanswered" class="mode-btn"><span>未作答</span><em id="unansweredCount">0</em></button><button data-mode="missing" class="mode-btn"><span>答案待补</span><em id="missingCount">0</em></button><button data-mode="review" class="mode-btn"><span>待核对</span><em id="reviewCount">0</em></button><button data-mode="repair" class="mode-btn"><span>题干/配图待修复</span><em id="repairCount">0</em></button><button data-mode="wrong" class="mode-btn"><span>错题本</span><em id="wrongCount">0</em></button><button data-mode="correct" class="mode-btn"><span>正确题</span><em id="correctCount">0</em></button><button data-mode="favorite" class="mode-btn"><span>我的收藏</span><em id="favoriteCount">0</em></button>
+      </div><div class="settings-filters"><div class="multi-filter" id="chapterFilterBox"><span class="multi-label">教材章节（可多选）</span><button type="button" class="multi-trigger" id="chapterTrigger" aria-expanded="false"><span id="chapterTriggerText">全部章节</span><em id="chapterTriggerCount">—</em></button><div class="multi-panel" id="chapterPanel" hidden><div class="multi-panel-head"><label class="multi-all"><input type="checkbox" id="chapterAll"> 全选</label><span id="chapterPanelCount"></span></div><div class="multi-list" id="chapterList"></div></div></div><div class="multi-filter" id="qtypeFilterBox"><span class="multi-label">题型（可多选）</span><button type="button" class="multi-trigger" id="qtypeTrigger" aria-expanded="false"><span id="qtypeTriggerText">全部题型</span><em id="qtypeTriggerCount">—</em></button><div class="multi-panel" id="qtypePanel" hidden><div class="multi-panel-head"><label class="multi-all"><input type="checkbox" id="qtypeAll"> 全选</label><span id="qtypePanelCount"></span></div><div class="multi-list" id="qtypeList"></div></div></div><label class="settings-search">搜索题干或选项<input id="searchInput" placeholder="输入关键词" autocomplete="off"></label></div><p class="filter-count" id="filterCount" role="status"></p><details class="source-details"><summary>按文件来源筛选（辅助）</summary><label>原始文件<select id="sourceSelect" class="source-select"><option value="all">全部原始文件</option></select></label></details><button class="outline-btn" id="randomBtn">随机一题</button></section>
+      <section class="settings-card"><h2>作答与翻题</h2><div class="pref-row"><span>手动提交答案</span><div class="seg" id="manualSubmitSeg"><button type="button" data-manual-submit="on">开启</button><button type="button" data-manual-submit="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">开启后先选选项再点「提交答案」才判题；关闭则点选项立即判题。多选题始终需要点「提交答案」。</p><div class="pref-row" style="margin-top:12px"><span>答对后自动下一题</span><div class="seg" id="autoNextSeg"><button type="button" data-auto-next="on">开启</button><button type="button" data-auto-next="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">答对后约 0.8 秒自动进入下一题；答错、待核对、模拟考试与最后一题不自动跳转。</p></section>
+    </div>
+
+    <!-- ============ 组题与重置 ============ -->
+    <div class="settings-panel" data-settings-panel="group" hidden>
+      <div class="settings-panel-head"><h2>组题与重置</h2><p>按当前筛选范围抽一个小题组，或重置部分题目的作答记录。</p></div>
+      <section class="settings-card"><h2>组题与重置</h2><div class="settings-actions"><label>题目数量<input id="groupSize" type="number" min="1" max="100" value="10"></label><button class="outline-btn" id="filterGroupBtn">按当前筛选组题</button><button class="outline-btn" id="randomGroupBtn">随机组题</button><button class="outline-btn" id="clearGroupBtn">退出题组</button></div><div class="settings-actions"><button class="text-btn" id="resetRangeBtn">重置当前范围</button><button class="text-btn" id="exportBtn">导出我的修订</button><button class="text-btn danger-text" id="resetProgress">清空答题记录</button></div></section>
+    </div>
+
+    <!-- ============ 模拟考试 ============ -->
+    <div class="settings-panel" data-settings-panel="exam" hidden>
+      <div class="settings-panel-head"><h2>模拟考试</h2><p>按当前筛选或整个科目随机抽题，限时作答；考试中不显示对错和考点提示。</p></div>
+      <section class="settings-card"><h2>模拟考试设置</h2><p class="side-note note-description">交卷后统一判分并给出错题清单，适合阶段自测。</p><div class="settings-actions"><label>题量<select id="examCount" class="source-select"><option>50</option><option selected>100</option><option>150</option><option>200</option></select></label><label>限时<select id="examLimit" class="source-select"><option value="0">不限时</option><option value="60">60 分钟</option><option value="90" selected>90 分钟</option><option value="120">120 分钟</option><option value="180">180 分钟</option></select></label><label>范围<select id="examScope" class="source-select"><option value="filtered">当前筛选范围</option><option value="subject">整个科目</option></select></label></div><div class="settings-actions"><button class="outline-btn" id="startExamBtn">开始模拟考试</button><span id="examStatus" class="note-export-status"></span></div></section>
+    </div>
+
+    <!-- ============ 考点显示与考点库 ============ -->
+    <div class="settings-panel" data-settings-panel="knowledge" hidden>
+      <div class="settings-panel-head"><h2>考点显示与考点库</h2><p>题目只标注本题考查的具体考点，不提示答案；模拟考试中自动隐藏。</p></div>
+      <section class="settings-card"><h2>题目页考点显示</h2><div class="pref-row"><span>做题时显示“考点：××”入口</span><div class="seg" id="kpHintSeg"><button type="button" data-kphint="on">开启</button><button type="button" data-kphint="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">开启后，每道题在题干下方只显示一行“考点：××”（例如“本题考查：腹部体格检查”），点击即可跳转到该考点的复习页；不显示答案或疾病推断。原卷无图的影像题会在作答前显示客观的影像特征文字描述，同样不写诊断结论。</p></section>
+      <section class="settings-card"><h2>考点知识库</h2><p class="side-note note-description">按学科·章节体系组织的具体考点，每题都有对应考点。每个考点含核心结论、题眼速查表、易错提醒、典型题直达，以及人卫最新版教材的版次、章节与页码定位。</p><div class="settings-actions"><button class="outline-btn" type="button" id="openKnowledgeFromSettings">打开考点库</button></div></section>
+    </div>
+
+    <!-- ============ 外观、阅读与音效 ============ -->
+    <div class="settings-panel" data-settings-panel="appearance" hidden>
+      <div class="settings-panel-head"><h2>外观、阅读与音效</h2><p>深色模式适合夜间刷题；字号只影响题干、选项与解析；音效为轻量合成提示音。</p></div>
+      <section class="settings-card"><h2>外观与阅读</h2><div class="pref-row"><span>主题</span><div class="seg" id="themeSeg"><button type="button" data-theme="auto">跟随系统</button><button type="button" data-theme="light">浅色</button><button type="button" data-theme="dark">深色</button></div></div><div class="pref-row"><span>字号</span><div class="seg" id="fontSeg"><button type="button" data-font="s">小</button><button type="button" data-font="normal">标准</button><button type="button" data-font="l">大</button><button type="button" data-font="xl">特大</button></div></div><div class="pref-row" style="margin-top:12px"><span>字体</span><div class="seg" id="fontFamilySeg"><button type="button" data-font-family="system">跟随系统</button><button type="button" data-font-family="default">默认黑体</button></div></div><p class="side-note note-description" style="margin-top:10px">跟随系统会使用手机主题字体；默认黑体使用标准无衬线字体，不受主题字体影响。</p></section>
+      <section class="settings-card"><h2>界面音效</h2><div class="pref-row"><span>答题与操作提示音</span><div class="seg" id="soundSeg"><button type="button" data-sound="on">开启</button><button type="button" data-sound="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">答对为明亮大三和弦、答错为柔和下行音；翻题、收藏、打开考点均有轻微提示音。首次点击页面后生效，不播放背景音乐。</p><div class="settings-actions" style="margin-top:12px"><button class="outline-btn" type="button" id="soundTestBtn">试听音效</button></div></section>
+      <section class="settings-card"><h2>开场动画</h2><p class="side-note note-description">v2.1 淡绿色线条逐笔绘制开屏：徽标—心电线—标题—数据依次呈现，约 4 秒，可随时跳过；随版本首次启动播放一次。</p><div class="settings-actions" style="margin-top:12px"><button class="outline-btn" type="button" id="replayIntroBtn">重播开场动画</button></div></section>
+    </div>
+
+    <!-- ============ 学习笔记 ============ -->
+    <div class="settings-panel" data-settings-panel="notes" hidden>
+      <div class="settings-panel-head"><h2>学习笔记</h2><p>手写笔记与加入的 AI 讲解保存在本机；导出时附题目、选项、病例材料、章节和来源，不包含 API Key。</p></div>
+      <section class="settings-card"><h2>导出笔记</h2><div class="settings-actions"><label>导出范围<select id="noteExportScope" class="source-select"><option value="all">全部科目笔记</option><option value="subject">当前科目笔记</option><option value="filtered">当前筛选范围笔记</option></select></label><button class="outline-btn" id="exportNotesMd">导出笔记文档</button><button class="outline-btn" id="exportNotesJson">导出 JSON 备份</button></div><p id="noteExportStatus" role="status" class="note-export-status">文档为 Markdown 格式，可用记事本或支持 Markdown 的阅读器打开。</p></section>
+    </div>
+
+    <!-- ============ 学习数据备份 ============ -->
+    <div class="settings-panel" data-settings-panel="backup" hidden>
+      <div class="settings-panel-head"><h2>学习数据备份</h2><p>备份包含答题记录、错题、收藏、个人修订和笔记；不包含 DeepSeek API Key。</p></div>
+      <section class="settings-card"><h2>备份与恢复</h2><p class="side-note note-description">恢复会覆盖当前这些记录，建议先导出一次备份。</p><div class="settings-actions"><button class="outline-btn" id="saveBackupBtn">备份学习数据</button><button class="outline-btn" id="restoreBackupBtn">恢复备份</button><input id="restoreBackupFile" type="file" accept=".json,application/json" hidden></div><p id="backupStatus" role="status" class="note-export-status">备份为 JSON 文件，保存在本机；恢复前请先确认文件来源。</p></section>
+    </div>
+
+    <!-- ============ DeepSeek ============ -->
+    <div class="settings-panel" data-settings-panel="ai" hidden>
+      <div class="settings-panel-head"><h2>DeepSeek 学习助手</h2><p>做题时点“问 AI”可详细追问，也可根据已作答题目生成学习分析报告。</p></div>
+      <section class="settings-card"><div class="ai-head"><div><strong>DeepSeek 学习助手</strong><p>做题时点“问 AI”可详细追问，也可根据已作答题目生成分析报告。</p></div><button class="outline-btn" id="generateReportBtn">生成分析报告</button></div><div class="ai-config"><label>DeepSeek API Key<input id="deepseekKey" type="password" placeholder="sk-..." autocomplete="off"></label><label>模型<input id="deepseekModel" value="deepseek-chat" autocomplete="off"></label><button class="text-btn" id="saveAiConfig">保存设置</button><span id="aiStatus">仅保存在当前浏览器</span></div><article id="aiReport" class="ai-report" hidden></article></section>
+    </div>
+
+    <!-- ============ 学习统计 ============ -->
+    <div class="settings-panel" data-settings-panel="stats" hidden>
+      <div class="settings-panel-head"><h2>学习统计</h2><p>数据只保存在本机，用于了解节奏与薄弱章节。</p></div>
+      <section class="settings-card"><div class="study-stats"><div class="stat-row"><div class="stat-box"><b id="statToday">0</b><span>今日答题</span></div><div class="stat-box"><b id="statTodayAcc">—</b><span>今日正确率</span></div><div class="stat-box"><b id="statStreak">0</b><span>连续学习（天）</span></div><div class="stat-box"><b id="statTotal">0</b><span>累计作答</span></div></div><div><div class="stat-title">近 7 天答题量</div><div class="spark" id="statSpark"></div></div><div><div class="stat-title">薄弱章节（正确率由低到高，至少 5 题）</div><div class="weak-list" id="statWeak"></div></div><div><div class="stat-title">各科目正确率</div><div class="weak-list" id="statSubjects"></div></div></div></section>
+    </div>
+
+    <!-- ============ 题库说明 ============ -->
+    <div class="settings-panel" data-settings-panel="about" hidden>
+      <div class="settings-panel-head"><h2>题库与教材说明</h2><p>关于题量、质量口径、考点库和教材页码。</p></div>
+      <section class="settings-card"><h2>题库说明</h2><p class="side-note">正式题库已通过质量筛选：只保留有可靠答案、完整解析、完整选项和题干可正常阅读的题目。无法修复的缺答案、缺图、残文或错位题已移出；重复题已合并并保留多来源记录。个人订正会标为“个人修订”。原卷缺图而被移出的影像题已恢复，并对无图影像题补充“影像特征”客观文字描述（作答前显示、不含诊断结论）。题目按人卫教材 篇 > 章 > 节 体系归类。v2.5.0 更新：支持手动提交答案、答对后可选自动进入下一题；顶部重置 / 问 AI / 笔记 / 笔记夹收纳到「工具」下拉；共用题改为公共材料在上、小题左右滑动；题目信息与来源路径收紧到题干上方一行。v2.5.1 更新：新增字体族切换（跟随系统 / 默认黑体）。</p></section>
+      <section class="settings-card"><h2>考点知识库与人卫教材定位</h2><p class="side-note">全部题目均已归入对应考点；题目页只显示“考点：××”，不写答案提示或疾病推断。教材版次采用人民卫生出版社最新一轮规划教材（第十轮，2024 年版为主，诊断学/内科学/外科学/妇产科学/儿科学等均为第 10 版）。已核实目录的章节直接标注起止页码；其余学科标注版次与对应章节，不编造页码。</p></section>
+      <section class="settings-card"><h2>版本</h2><p class="side-note">临床题库 v2.4.0（2026-12-29）：题目与选项同屏展示，共用备选答案/共用题干默认折叠可展开，取消题卡内嵌套滚动；考点详情长分区折叠面板 + 分区快捷导航，非核心区默认收起；全站字体统一为系统默认字体；保留章节导航、分片懒加载、作答局部重绘、线条开屏与音效。</p></section>
+    </div>
+  </div>
+</section>
+<div class="drawer-shade" id="drawerShade" hidden></div>
+<dialog class="exam-dialog" id="examResultDialog" aria-labelledby="examResultTitle"><div class="exam-dialog-head"><strong id="examResultTitle">模拟考试成绩</strong><button class="icon-btn" id="closeExamResult" aria-label="关闭">×</button></div><div class="exam-dialog-body"><div class="exam-score-hero"><b id="examScorePct">—</b><span id="examScoreSub"></span></div><div class="exam-score-grid"><div><b id="examScoreTotal">0</b><span>本次题量</span></div><div><b id="examScoreRight">0</b><span>答对</span></div><div><b id="examScoreWrong">0</b><span>答错</span></div><div><b id="examScoreTime">0′</b><span>用时</span></div></div><p class="side-note" id="examScoreHint"></p><div class="exam-dialog-actions"><button class="outline-btn" id="examReviewWrong">查看本次错题</button><button class="outline-btn" id="examReviewAll">查看本次全部题</button><button class="text-btn" id="examCloseBtn">返回练习</button></div></div></dialog>
+<dialog class="question-image-dialog" id="questionImageDialog" aria-labelledby="questionImageTitle"><div class="image-viewer-heading"><strong id="questionImageTitle">题目配图</strong><button class="icon-btn" id="closeQuestionImage" aria-label="关闭配图">×</button></div><div class="image-viewer-body"><img id="questionImageFull" alt="题目配图"></div><p>原始图片，未作增强或补绘。</p></dialog>
+<dialog class="question-ai-dialog" id="questionAiDialog" aria-labelledby="questionAiTitle" aria-describedby="questionAiDescription">
+  <div class="question-ai-header"><div><h2 id="questionAiTitle">这道题，问 AI</h2><p id="questionAiDescription">继续追问，把理解写进本题笔记</p></div><button class="icon-btn" id="closeQuestionAi" aria-label="关闭 AI 讲解">×</button></div>
+  <div class="question-ai-context"><label id="questionAiTargetLabel" hidden>选择小题<select id="questionAiTarget"></select></label><details><summary>正在讨论的题目</summary><p id="questionAiContext"></p></details></div>
+  <div class="question-ai-body"><div id="questionAiWelcome" class="question-ai-welcome"><b>哪里没理解，直接问。</b><p>可以问解题思路、疾病机制、相似概念的区别，或让 AI 举个例子。</p><p>使用设置中已保存的 DeepSeek 接口；仅在提问时发送本题资料和近期对话。AI 讲解供学习参考，存疑处结合教材核对。</p></div><div id="questionAiMessages" class="question-ai-messages" role="log" aria-label="本题 AI 对话" aria-relevant="additions"></div></div>
+  <div class="question-ai-composer"><div id="questionAiQuick" class="question-ai-quick"><button type="button" data-ai-prompt="先给我解题提示，帮我抓住关键线索，暂时不要公布答案。">给我提示</button><button type="button" data-ai-prompt="请完整解析这道题，逐项说明各选项为什么对或错。">逐项讲解</button><button type="button" data-ai-prompt="请详细解释这道题背后的机制、相关知识点和易混概念，帮助我理解和记忆。">讲透知识点</button></div><form id="questionAiForm"><label class="sr-only" for="questionAiInput">关于本题的提问</label><textarea id="questionAiInput" maxlength="4000" rows="2" placeholder="例如：为什么这个表现支持该诊断？另一选项为什么不对？"></textarea><button type="submit" class="edit-btn save" id="questionAiSend">发送</button><button type="button" class="outline-btn" id="questionAiStop" hidden>停止</button></form><div class="question-ai-footer"><span id="questionAiStatus" role="status"></span><button class="text-btn" id="questionAiRetry" hidden>重试</button><button class="text-btn" id="questionAiSettings">接口设置</button><button class="text-btn" id="clearQuestionAi">清空本题对话</button></div></div>
+</dialog>
+<script src="data_manifest.js?v=20261229-v2-5-1"></script>
+<script src="kb_manifest.js?v=20261229-v2-5-1"></script>
+<script src="kg_manifest.js?v=20261229-v2-5-1"></script>
+<script src="skp_manifest.js?v=20261229-v2-5-1"></script>
+<script src="sfx.js?v=20261229-v2-5-1"></script>
+<script src="question-ai.js?v=20261229-v2-5-1"></script>
+<script src="image_supplements.js?v=20261229-v2-5-1"></script>
+<script src="app.js?v=20261229-v2-5-1"></script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20261229-v2-5-1').catch(() => {}));</script>
+</body>
+</html>
