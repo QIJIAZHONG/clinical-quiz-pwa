@@ -1,4 +1,8 @@
-# 临床题库 PWA（Clinical Quiz PWA）
+# 临床题库 PWA · Clinical Quiz PWA
+
+**中文名：临床题库 PWA ｜ English name: Clinical Quiz PWA**
+
+A local-first clinical medical quiz PWA with an offline question bank, knowledge-point library, and Android WebView wrapper. No backend server is required; study progress stays in the local browser.
 
 一个面向医学/临床考试的本地优先刷题应用：**离线 JSON 题库 + 可安装 PWA + Android WebView 封装**，不依赖后端服务器，学习记录只保存在本机浏览器。
 
