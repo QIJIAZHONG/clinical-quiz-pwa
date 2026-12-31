@@ -24,7 +24,7 @@
   const correctionVersions = saved.correctionVersions || {};
   const savedView = saved.view || {};
   const aiSettings = saved.ai || {key:'', model:'deepseek-chat'};
-  let subject = subjects.includes(savedView.subject) ? savedView.subject : (subjects.includes('外科') ? '外科' : (subjects[0] || ''));
+  let subject = subjects.includes(savedView.subject) ? savedView.subject : (subjects.includes('诊断学') ? '诊断学' : (subjects[0] || ''));
   let mode = savedView.mode || 'all', query = savedView.query || '', sourceFilter = savedView.sourceFilter || 'all';
   let modeBeforeQuick = null; // 快捷过滤（错题/收藏）进入前的模式快照，用于再点一次取消恢复
   let questionTypeFilters = Array.isArray(savedView.questionTypeFilters) ? savedView.questionTypeFilters.slice() : (savedView.questionTypeFilter && savedView.questionTypeFilter !== 'all' ? [savedView.questionTypeFilter] : []);
@@ -118,6 +118,7 @@
   window.KNOWLEDGE_DETAILS = window.KNOWLEDGE_DETAILS || {};
   const current = q => edits[q.id] ? Object.assign({}, q, edits[q.id]) : q;
   let dataVersion = 0, listCacheKey = '', listCacheVal = null, saveTimer = null, savePending = false;
+  const chapterCache = new WeakMap();
   let sourcesCacheKey = '', sourcesCacheVal = null, chapterItemsCacheKey = '', chapterItemsCacheVal = null, chapterCountCacheKey = '', chapterCountCacheVal = null, qtypeCacheKey = '', qtypeCacheVal = null;
   const migrateMergedData = () => {
     const isObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -173,16 +174,24 @@
   };
   const registerChunk = (subj, arr) => {
     chunkBySubject.set(subj, arr);
-    let mergedLoaded = false;
+    let mergedLoaded = false, progressFixed = false;
     arr.forEach(q => {
       if (!q || !q.id) return;
       byId.set(q.id, q);
       knownQuestionIds.add(q.id);
       if (Array.isArray(q.mergedIds)) q.mergedIds.forEach(old => { if (old && old !== q.id) { mergedAlias.set(old, q.id); mergedLoaded = true; } });
+      // v2.6.6：题库答案更正后，按当前标准答案重算已作答记录的对错，保留用户选择与作答时间
+      const p = progress[q.id];
+      if (p && p.answered && p.selected != null && p.selected !== '' && q.answer) {
+        const ans = String(q.answer).toUpperCase();
+        const sel = String(p.selected).toUpperCase();
+        const ok = ans.length > 1 ? [...sel].sort().join('') === [...ans].sort().join('') : sel === ans;
+        if (p.correct !== ok) { p.correct = ok; progressFixed = true; }
+      }
     });
     applyCorrectionVersions(arr);
     // 题目合并别名按需迁移：旧 id 的答题/收藏/笔记/修订在对应分片加载后立即归并到新题并持久化
-    if (mergedLoaded) { migrateMergedData(); save(); }
+    if (mergedLoaded || progressFixed) { migrateMergedData(); save(); }
   };
   const loadScript = src => new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -234,12 +243,19 @@
   window.SINGLE_KNOWLEDGE = window.SINGLE_KNOWLEDGE || {};
   window.SINGLE_KNOWLEDGE_CONCEPTS = window.SINGLE_KNOWLEDGE_CONCEPTS || {};
   const skpPending = new Map();
-  let skpConceptsLoaded = false;
-  const ensureSkpConcepts = async () => {
-    if (skpConceptsLoaded) return;
-    const file = SKP_MANIFEST && SKP_MANIFEST.concepts;
-    if (file) { try { await loadScript(file); } catch (_) {} }
-    skpConceptsLoaded = true;
+  const skpConceptsLoadedSubjects = new Set();
+  const skpConceptsPending = new Map();
+  const ensureSkpConcepts = async subj => {
+    if (!subj || skpConceptsLoadedSubjects.has(subj)) return;
+    const rel = SKP_MANIFEST && SKP_MANIFEST.chunks && SKP_MANIFEST.chunks[subj];
+    if (!rel) return;
+    const file = rel.replace('skp_q/', 'skp_concepts_q/');
+    if (skpConceptsPending.has(file)) { await skpConceptsPending.get(file); return; }
+    const p = (async () => {
+      try { await loadScript(file); skpConceptsLoadedSubjects.add(subj); } catch (_) {}
+    })();
+    skpConceptsPending.set(file, p);
+    try { await p; } finally { skpConceptsPending.delete(file); }
   };
   const ensureSkp = async subj => {
     if (window.SINGLE_KNOWLEDGE[subj]) return window.SINGLE_KNOWLEDGE[subj];
@@ -268,7 +284,14 @@
   const answerMissing = q => !q.answer || !String(q.answer).trim();
   const needsReview = q => !answerMissing(q) && (q.reviewStatus === '待核对' || q.reviewStatus === '答案待核对' || q.answerStatus === '题干或选项需修复' || q.answerStatus === 'AI初答·待核对' || q.answerStatus === 'AI补全·待核对' || q.answerStatus === '来源标记·待核对' || q.answerStatus === '题干错位·待核对');
   const needsRepair = q => q.integrityStatus === '题目待修复' || q.integrityStatus === '题目待补图';
-  const chapterOf = q => q.textbookPath || [q.bookPart, q.bookChapter, q.bookSection].filter(Boolean).join(' > ') || q.bookChapter || q.category || q.topic || '未分类章节';
+  const chapterOf = q => {
+    let c = chapterCache.get(q);
+    if (c === undefined) {
+      c = q.textbookPath || [q.bookPart, q.bookChapter, q.bookSection].filter(Boolean).join(' > ') || q.bookChapter || q.category || q.topic || '未分类章节';
+      chapterCache.set(q, c);
+    }
+    return c;
+  };
   const typeOf = q => q.questionType || '未标注';
   const isStructuredGroup = q => Boolean(q && q.sharedGroupId && ((typeOf(q) === 'B1' && q.sharedGroupKind === 'answerOptions') || (typeOf(q) === 'A4' && Boolean(q.sharedGroupStem))));
   const shouldGroup = q => Boolean(q && q.sharedGroupId && (groupMode || isStructuredGroup(q)));
@@ -1477,7 +1500,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.5') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.6') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
@@ -2223,7 +2246,7 @@
     const p = kpById.get(id); if (!p) return;
     kpView = 'detail'; kpActiveId = id;
     kpShowPanel('detail');
-    const [detail] = await Promise.all([ensureKbDetail(p.subject), ensureSkpConcepts()]);
+    const [detail] = await Promise.all([ensureKbDetail(p.subject), ensureSkpConcepts(p.subject)]);
     const full = detail[id];
     const concept = skpConceptOf(id);
     let html;
@@ -2666,15 +2689,15 @@
   const renderSkp = async (q) => {
     const body = $('skpBody');
     const subj = q.subject || subject;
-    const [skpMap] = await Promise.all([ensureSkp(subj), ensureSkpConcepts()]);
+    const [skpMap] = await Promise.all([ensureSkp(subj)]);
     const sq = skpMap[q.id] || null;
     const plus = skpAnalysisOf(q);
     const kpId = (sq && sq.kpId) || q.kpId;
-    const concept = skpConceptOf(kpId);
+    const concept = kpId && kpById.get(kpId) ? { title: kpById.get(kpId).title || '' } : null;
     const answered = revealed || Boolean(progress[q.id] && progress[q.id].answered);
     const opts = skpParseOptions(q, sq, plus);
     const etiology = skpDeriveAnswerEtiology(q, sq);
-    let html = '<div class="skp-head-meta"><span class="pill">' + esc(q.subject || '') + '</span>' + (concept ? '<span class="pill muted-pill">对应章节：' + esc(concept.title || '') + '</span>' : (q.topic ? '<span class="pill muted-pill">' + esc(q.topic) + '</span>' : '')) + '</div>';
+    let html = '<div class="skp-head-meta"><span class="pill">' + esc(q.subject || '') + '</span>' + (concept && concept.title ? '<span class="pill muted-pill">对应章节：' + esc(concept.title) + '</span>' : (q.topic ? '<span class="pill muted-pill">' + esc(q.topic) + '</span>' : '')) + '</div>';
     if (answered) {
       html += skpSharedHtml(q, plus);
       if (etiology) html += skpAnswerHtml(etiology);

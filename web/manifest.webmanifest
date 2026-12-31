@@ -2,7 +2,7 @@
   "name": "临床一类题库",
   "short_name": "临床题库",
   "description": "个人医学刷题与复习工具 · 详细解析 · 考点知识库 · 界面音效",
-  "version": "2.6.5",
+  "version": "2.6.6",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
