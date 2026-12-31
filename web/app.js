@@ -144,6 +144,25 @@
   // ---------- 分片注册 / 懒加载 ----------
   const kpTitleOf = raw => { const p = raw.kpId && kpById.get(raw.kpId); return p ? p.title : ''; };
   const hayOfRaw = raw => [raw.sharedGroupStem, raw.caseContext, raw.stem, raw.category, raw.sourceFile, raw.rationale, raw.textbookPath, raw.textbookSection, raw.topic, kpTitleOf(raw), ...Object.values(raw.options || {})].join(' ').toLowerCase();
+  // ---------- v2.6.4 解析展示清理与人工精析数据 ----------
+  const cleanRationaleDisplay = (s) => {
+    let t = String(s || '');
+    if (!t) return '';
+    t = t.replace(/按本题给定答案[，,、\s]*/g, '依题意，')
+         .replace(/按本题固定答案[，,、\s]*/g, '依题意，')
+         .replace(/按本题答案[，,、\s]*/g, '依题意，')
+         .replace(/按标准答案[，,、\s]*/g, '依正确答案，')
+         .replace(/按本题要求[，,、\s]*/g, '依题意，')
+         .replace(/符合本题答案[，,、\s]*/g, '符合题意，')
+         .replace(/结合本题对应[，,、\s]*/g, '结合题意，')
+         .replace(/题干所指节段/g, '病灶节段')
+         .replace(/题干未提示/g, '本例未提供依据支持')
+         .replace(/题干不支持/g, '本例表现不支持')
+         .replace(/本题固定答案/g, '正确答案')
+         .replace(/本题给定答案/g, '正确答案');
+    return t;
+  };
+  const skpAnalysisMap = window.ANALYSIS_PLUS || {};
   const applyCorrectionVersions = arr => {
     (arr || qs).forEach(q => {
       if (q && q.id && q.personalCorrectionVersion && correctionVersions[q.id] !== q.personalCorrectionVersion) {
@@ -816,7 +835,7 @@
       return '<button class="option-btn'+cls+(answered?' is-disabled':'')+'" data-group-option="'+esc(item.id)+'" data-option="'+esc(letter)+'" '+(disabled?'disabled':'')+'><span class="option-letter">'+esc(letter)+'</span><span>'+esc(text)+'</span></button>';
     }).join('');
     let result='';
-    if(answered){ if(!has) result='<div class="result neutral"><b>'+(q.answerStatus||'答案待核对')+'</b>'+esc(q.rationale||'请根据来源文件核对。')+'</div>'; else result='<div class="result '+(p.correct?'ok':'no')+'"><b>'+(p.correct?'答对':'答错')+'</b> · <b>答案 '+esc(q.answer)+'</b> · '+esc(q.answerStatus||'答案解析')+'</div>'; if(q.rationale)result+='<div class="result neutral"><b>详细解析</b>'+esc(q.rationale)+'</div>'; }
+    if(answered){ if(!has) result='<div class="result neutral"><b>'+(q.answerStatus||'答案待核对')+'</b>'+esc(cleanRationaleDisplay(q.rationale)||'请根据来源文件核对。')+'</div>'; else result='<div class="result '+(p.correct?'ok':'no')+'"><b>'+(p.correct?'答对':'答错')+'</b> · <b>答案 '+esc(q.answer)+'</b> · '+esc(q.answerStatus||'答案解析')+'</div>'; if(q.rationale)result+='<div class="result neutral"><b>详细解析</b>'+esc(cleanRationaleDisplay(q.rationale))+'</div>'; }
     const context=q.caseContext?'<p class="case-context">'+esc(q.caseContext)+'</p>':'';
     const numberNote=q.sourceNumberNote?'<p class="file-source">'+esc(q.sourceNumberNote)+'</p>':'';
     const kpHtml = inExam ? '' : kpHintHtml(q);
@@ -1022,10 +1041,10 @@
     const answerLabel = q.answerStatus || (hasAnswer ? '答案待核对' : '答案待补');
     let result = '';
     if (show) {
-      if (!hasAnswer) result = '<div class="result neutral"><b>' + esc(answerLabel) + '</b>' + esc(q.rationale || '请根据来源文件核对题干和选项。') + '</div>';
+      if (!hasAnswer) result = '<div class="result neutral"><b>' + esc(answerLabel) + '</b>' + esc(cleanRationaleDisplay(q.rationale) || '请根据来源文件核对题干和选项。') + '</div>';
       else if (p.correct || (selected && selected===q.answer)) result = '<div class="result ok"><b>答对</b> · <b>本题答案</b>' + esc(q.answer) + ' · ' + esc(answerLabel) + '</div>';
       else result = '<div class="result no"><b>答错</b> · <b>本题答案</b>' + esc(q.answer) + ' · ' + esc(answerLabel) + '</div>';
-      if (q.rationale) result += '<div class="result neutral"><b>详细解析 / 核对说明</b>' + esc(q.rationale) + '</div>';
+      if (q.rationale) result += '<div class="result neutral"><b>详细解析 / 核对说明</b>' + esc(cleanRationaleDisplay(q.rationale)) + '</div>';
     }
     const repairCaution = needsRepair(q) ?
       '<div class="result warning"><b>' + (q.integrityStatus === '题目待补图' ? '本题缺少原文件配图' : (hasAnswer ? '题干或选项待修复 · 答案已导入' : '题干或选项待修复 · 答案待核对')) + '</b>' + esc(q.integrityNotes || (hasAnswer ? '本题已有答案和解析；请回看原文件修复题干、选项或图片。' : q.rationale || '请根据原文件补齐题干和选项。')) + '</div>' : '';
@@ -1403,7 +1422,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.3') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.4') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
@@ -1997,10 +2016,10 @@
       push('chain', '发病机制 / 进展链条', '<section class="kp-section" data-kp-sec="chain"><h2 class="kp-section-title">发病机制 / 进展链条</h2><ol class="kp-flow">' + f.pathogenesisChain.map((s, i) =>
         '<li><span class="kp-flow-num">' + (i + 1) + '</span><span class="kp-flow-text">' + esc(arrVal(s)) + '</span></li>').join('') + '</ol></section>', f.pathogenesisChain.length + ' 步');
     }
-    // v2.6.3：原本挂在单题精析里的章节通用“疾病发生逻辑链”归入章节知识点
-    const broadChain = concept && Array.isArray(concept.pathogenesisChain) ? concept.pathogenesisChain.filter(s => s && (s.text || typeof s === 'string')) : [];
-    const chainSig = arr => JSON.stringify((arr || []).map(s => typeof s === 'string' ? s : (s && s.text) || ''));
-    if (broadChain.length && chainSig(broadChain) !== chainSig(f.pathogenesisChain)) {
+    // v2.6.4：章节已有“发病机制 / 进展链条”时不再重复显示泛化的“疾病发生逻辑链 · 病理生理因果链”（旧版只比较字符串，措辞不同仍会重复）；仅当章节缺链条时用它补位
+    const hasChapterChain = Array.isArray(f.pathogenesisChain) && f.pathogenesisChain.length > 0;
+    const broadChain = (!hasChapterChain && concept && Array.isArray(concept.pathogenesisChain)) ? concept.pathogenesisChain.filter(s => s && (s.text || typeof s === 'string')) : [];
+    if (broadChain.length) {
       const broadInner = '<section class="kp-section" data-kp-sec="conceptChain"><h2 class="kp-section-title">疾病发生逻辑链 · 病理生理因果链</h2>'
         + (concept.logicFlow ? '<p class="kp-definition">' + esc(concept.logicFlow) + '</p>' : '')
         + '<ol class="kp-flow">' + broadChain.map((s, i) => '<li><span class="kp-flow-num">' + (i + 1) + '</span><span class="kp-flow-text">'
@@ -2272,8 +2291,23 @@
     });
     return out;
   };
+  const skpAnalysisOf = q => (q && skpAnalysisMap[q.id]) || null;
+  const skpNormText = s => String(s || '').replace(/[\s，。；;、,.:：!?！？（）()「」“”"']/g, '');
+  const skpTextOverlap = (a, b) => {
+    const na = skpNormText(a), nb = skpNormText(b);
+    if (!na || !nb) return false;
+    if (na.includes(nb) || nb.includes(na)) return true;
+    if (na.length < 8 || nb.length < 8) return false;
+    let hit = 0; const n = na.length - 1;
+    for (let i = 0; i < n; i++) { if (nb.includes(na.slice(i, i + 2))) hit++; }
+    return hit / n >= 0.62;
+  };
   const skpDeriveAnswerEtiology = (q, sq) => {
     if (!q) return null;
+    const plus = skpAnalysisOf(q);
+    if (plus && (plus.summary || (plus.steps && plus.steps.length))) {
+      return { label: plus.label || '答案病因', title: plus.title, summary: plus.summary, steps: plus.steps };
+    }
     const curated = skpAnswerEtiologyMap[q.id];
     if (curated && (curated.summary || (curated.steps && curated.steps.length))) return curated;
     const answerText = skpAnswerText(q, sq) || '本题答案';
@@ -2284,26 +2318,27 @@
     const rows = sq && Array.isArray(sq.optionTable) ? sq.optionTable : [];
     const ansLetters = String(q.answer || '').toUpperCase().replace(/[^A-Z]/g, '');
     const correctRows = rows.filter(r => r && ansLetters.includes(String(r.letter || '').toUpperCase()) && (!r.verdict || /对|正确|应选/.test(r.verdict)));
-    const correctWhy = correctRows.map(r => String(r.why || '').trim()).filter(Boolean).join('；');
-    let exp = skpStripOptionAnalysis(q.rationale);
+    const correctWhy = cleanRationaleDisplay(correctRows.map(r => String(r.why || '').trim()).filter(Boolean).join('；'));
+    let exp = skpStripOptionAnalysis(cleanRationaleDisplay(q.rationale));
     if (!exp || exp.length < 10) exp = skpStripOptionAnalysis(correctWhy);
-    if (!exp || exp.length < 10) exp = String((sq && sq.qFocus) || '').replace(/^解题要点[：:]\s*/, '').replace(/故答案为[^。]*。?/g, '').trim();
+    if (!exp || exp.length < 10) exp = skpCleanQFocus((sq && sq.qFocus) || '');
     if (!exp) exp = correctWhy || ('本题答案为 ' + answerText + '，请结合对应章节知识点理解其依据。');
     let sents = skpSplitSentences(exp);
     if (!sents.length) sents = [exp];
-    if (sents.length > 4) sents = sents.slice(0, 4);
+    if (sents.length > 6) sents = sents.slice(0, 6);
     let summary = sents[0] || exp;
     summary = summary.replace(/[；;、，,\s]+$/, '');
     if (!/[。！？!?]$/.test(summary)) summary += '。';
-    if (summary.length > 170) summary = summary.slice(0, 168) + '…';
+    if (summary.length > 190) summary = summary.slice(0, 188) + '…';
     const steps = [{ stage: '本题答案', text: answerText + (q.answer ? '（选项 ' + String(q.answer).toUpperCase().split('').join('、') + '）' : '') }];
     sents.slice(1).forEach((s, i) => {
-      steps.push({ stage: i === 0 ? '答案机制' : '进一步解释', text: s.length > 180 ? s.slice(0, 178) + '…' : s });
+      const stage = i === 0 ? '答案机制' : (i === 1 ? '进一步理解' : (i === 2 ? '选项排除' : '补充说明'));
+      steps.push({ stage, text: s.length > 210 ? s.slice(0, 208) + '…' : s });
     });
-    if (correctWhy && correctWhy.length >= 12 && !exp.includes(correctWhy) && !correctWhy.includes(exp)) {
-      steps.push({ stage: '对应题干', text: correctWhy.length > 180 ? correctWhy.slice(0, 178) + '…' : correctWhy });
+    if (correctWhy && correctWhy.length >= 12 && !skpTextOverlap(exp, correctWhy)) {
+      steps.push({ stage: '对应题干', text: correctWhy.length > 210 ? correctWhy.slice(0, 208) + '…' : correctWhy });
     }
-    const marks = ['①', '②', '③', '④', '⑤', '⑥'];
+    const marks = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
     steps.forEach((s, i) => { s.stage = (marks[i] || (i + 1) + '.') + ' ' + s.stage; });
     return { label, title: answerText, summary, steps };
   };
@@ -2324,29 +2359,151 @@
     h += '</section>';
     return h;
   };
-  const skpCleanQFocus = s => String(s || '')
+  const skpCleanQFocus = s => cleanRationaleDisplay(String(s || ''))
     .replace(/^本题问「[^」]*」\s*(?:（[^）]*）)?\s*[。.]?\s*/, '')
     .replace(/故答案为\s*[A-Z]+（[^）]*）。?/g, '')
     .replace(/^解题要点[：:]\s*/, '')
     .trim();
-  const skpOptionCardsHtml = (sq, q) => {
-    const rows = Array.isArray(sq && sq.optionTable) ? sq.optionTable : [];
-    if (!rows.length) return '';
-    const verdictCls = v => /对|正确|应选/.test(v || '') ? 'ok' : (/错|错误|不选/.test(v || '') ? 'no' : 'neutral');
-    const extraMap = skpOptionRationaleMap(q && q.rationale);
-    const ansLetters = String(q && q.answer || '').toUpperCase().replace(/[^A-Z]/g, '');
-    let h = '<section class="skp-section"><h2 class="skp-section-title">选项辨析 · 相关知识点</h2><div class="skp-opt-list">';
-    rows.forEach(r => {
-      const letter = String(r.letter || '').toUpperCase();
-      const cls = verdictCls(r.verdict) === 'neutral' ? (ansLetters.includes(letter) ? 'ok' : 'no') : verdictCls(r.verdict);
-      const why = String(r.why || '').trim();
-      const extra = extraMap && extraMap[letter] ? String(extraMap[letter]).trim() : '';
-      const showExtra = extra && extra.length >= 10 && !why.includes(extra) && !extra.includes(why) && extra.length > why.length + 6;
+  const skpSharedHtml = (q, plus) => {
+    if (!q || !q.sharedGroupStem) return '';
+    let h = '<section class="skp-section skp-shared"><h2 class="skp-section-title">共用题干 · 病例背景' + (q.sharedGroupLabel ? ' <span class="skp-shared-label">' + esc(q.sharedGroupLabel) + '</span>' : '') + '</h2>';
+    h += '<p class="skp-shared-stem">' + esc(q.sharedGroupStem) + '</p>';
+    if (plus && plus.sharedNote) h += '<div class="skp-shared-note"><b>与本题的关系</b>' + esc(plus.sharedNote) + '</div>';
+    else h += '<div class="skp-shared-note"><b>与本题的关系</b>本题须在以上共用题干背景下作答；下方「答案病因」和选项对比中的“本例”均指共用题干中的患者。</div>';
+    h += '</section>';
+    return h;
+  };
+  const skpParseOptions = (q, sq, plus) => {
+    const letters = Object.keys((q && q.options) || {}).sort();
+    const sqRows = Array.isArray(sq && sq.optionTable) ? sq.optionTable : [];
+    const sqMap = {};
+    sqRows.forEach(r => { if (r && r.letter) sqMap[String(r.letter).toUpperCase()] = r; });
+    const reasonMap = skpOptionRationaleMap(cleanRationaleDisplay(q && q.rationale));
+    const curatedMap = {};
+    if (plus && plus.table && Array.isArray(plus.table.rows)) plus.table.rows.forEach(r => { if (r && r.letter) curatedMap[String(r.letter).toUpperCase()] = r; });
+    const ansLetters = String((q && q.answer) || '').toUpperCase().replace(/[^A-Z]/g, '');
+    return letters.map(letter => {
+      const text = String((q.options && q.options[letter]) || '');
+      const sr = sqMap[letter] || {};
+      const cr = curatedMap[letter];
+      const ok = ansLetters.includes(letter) || Boolean(cr && cr.verdict === 'ok');
+      const extra = String(reasonMap[letter] || '').trim();
+      if (cr && Array.isArray(cr.cells) && cr.cells.length) {
+        const cells = cr.cells;
+        return { letter, text, ok, verdict: ok ? '正确' : '错误', why: cells[cells.length - 1] || '', point: '', detail: cells.slice(0, cells.length - 1).join('；'), extra: '', curated: true };
+      }
+      let why = String(sr.why || '').trim().replace(/^[“"]([^”"]*)[”"]\s*[:：]?\s*/, '');
+      let point = String(sr.point || '').trim();
+      if (point) {
+        const afterDot = point.replace(/^[^·]*·\s*/, '');
+        if (!afterDot || afterDot.length < 6 || afterDot === text || (afterDot.length >= Math.min(text.length - 2, 8) && text.includes(afterDot))) point = '';
+      }
+      let detail = extra;
+      if (why && detail) {
+        if (detail.startsWith(why)) detail = detail.slice(why.length).replace(/^[，。；;、\s]+/, '');
+        else if (detail.includes(why)) detail = detail.replace(why, '').replace(/^[，。；;、\s]+/, '').replace(/([，。；;、])\1+/g, '$1').trim();
+      }
+      if (!point && detail && skpNormText(detail) !== skpNormText(why)) { point = detail; detail = ''; }
+      if (!why) why = detail || extra || (ok ? '符合题意，为正确答案。' : '与题干或本例不符。');
+      if (skpTextOverlap(point, why)) {
+        if (skpNormText(why).length >= skpNormText(point).length) point = ''; else why = '';
+      }
+      if (!point && !why && extra) point = extra;
+      if (detail && (skpTextOverlap(detail, point) || skpTextOverlap(detail, why))) {
+        if (skpNormText(detail).length <= Math.max(skpNormText(point).length, skpNormText(why).length) + 4) detail = '';
+      }
+      return { letter, text, ok, verdict: sr.verdict || (ok ? '正确' : '错误'), why, point, detail, extra: '', curated: false };
+    });
+  };
+  const skpIsComboText = s => String(s || '').split(/[,，、;；]/).map(x => x.trim()).filter(x => x.length >= 2).length >= 2;
+  const skpInferCombo = s => {
+    const t = String(s || '');
+    if (/叩诊/.test(t) && /空瓮呼吸音/.test(t)) return { disease: '厚壁大空洞 / 脓腔', point: '叩诊浊音 + 空瓮呼吸音：肺内大空腔与支气管相通，气流在空腔内共鸣产生空瓮呼吸音' };
+    if (/语颤|语音震颤|触觉语颤/.test(t) && /叩诊/.test(t)) {
+      const weak = /语颤(?:减弱|弱|消失|减低)/.test(t);
+      const strong = /语颤(?:增强|强|亢进)/.test(t);
+      if (/过清音/.test(t)) return { disease: '肺气肿', point: '语颤减弱 + 叩诊过清音 + 呼吸音弱：肺泡含气量增多、弹性减退，声音传导减弱' };
+      if (/鼓音/.test(t)) return weak ? { disease: '气胸', point: '语颤减弱 + 叩诊鼓音 + 呼吸音弱：胸膜腔积气，气体阻隔声音传导' } : { disease: '肺内空洞（结核空洞 / 肺脓肿排空后）', point: '语颤增强 + 叩诊鼓音：含气空腔与周围实变/纤维化组织形成声学对比' };
+      if (/空瓮呼吸音/.test(t)) return { disease: '巨大空洞 / 脓腔', point: '叩诊浊音 + 空瓮呼吸音：肺内大空腔' };
+      if (/浊音|实音/.test(t)) {
+        if ((strong || /增强|支气管呼吸音|支气管语音(?:增强|强)/.test(t)) && !weak) return { disease: '肺实变（大叶性肺炎实变期）', point: '语颤增强 + 叩诊浊音 + 呼吸音弱/支气管呼吸音：肺实变组织致密使声音传导增强，肺泡含气减少使叩诊浊音' };
+        if (weak) return { disease: '胸腔积液 / 胸膜增厚', point: '语颤减弱 + 叩诊浊音 + 呼吸音弱：液体或胸膜增厚阻隔声音传导，支气管语音减弱' };
+      }
+    }
+    if (/干啰音|干鸣音?/.test(t)) return { disease: '支气管痉挛 / 气道狭窄', point: '气道痉挛或狭窄产生干啰音，常见于哮喘、慢阻肺' };
+    if (/湿啰音|水泡音/.test(t)) return { disease: '肺内渗出 / 肺水肿 / 肺炎', point: '气流通过含分泌物的小支气管或肺泡产生湿啰音' };
+    if (/无明显异常体征|无异常体征/.test(t)) return { disease: '病变早期或范围小', point: '病灶范围小或处于早期渗出阶段，查体可无明显异常' };
+    return null;
+  };
+  const skpExtractDisease = (a, b) => {
+    const text = String(a || '') + '。' + String(b || '');
+    const m = text.match(/(?:见于|提示|符合|典型为|考虑|诊断为|常见于)([^，。；;\s]{2,16})/);
+    if (m && m[1] && !/^(本例|本题|题干|患者|其|该)$/.test(m[1])) return m[1];
+    return '';
+  };
+  const skpAutoTable = (opts, q, sq) => {
+    if (!Array.isArray(opts) || opts.length < 4) return null;
+    const comboCount = opts.filter(r => skpIsComboText(r.text)).length;
+    const stem = String((q && q.stem) || '');
+    if (comboCount >= 3) {
+      const rows = opts.map(r => {
+        const inf = skpInferCombo(r.text) || {};
+        const disease = inf.disease || skpExtractDisease(r.detail || r.point, r.why) || '需结合题干综合判别';
+        const feature = (r.detail && r.detail.length > (inf.point || '').length + 8) ? r.detail : (inf.point || r.point || r.why || '按体征组合判断');
+        let judge = r.why || (r.ok ? '符合题干' : '与题干不符');
+        if (skpTextOverlap(feature, judge)) judge = r.ok ? '符合题干，为本题正确答案' : '与题干或本例不符';
+        return { letter: r.letter, verdict: r.ok ? 'ok' : 'no', cells: [disease, feature, judge] };
+      });
+      return { title: '选项对比 · 各体征/表现组合对应疾病', cols: ['选项', '对应疾病 / 病理状态', '核心知识点 / 机制', '与本例关系'], rows };
+    }
+    const allShort = opts.every(r => String(r.text || '').length <= 22);
+    const diseaseStem = /(最可能|诊断|见于|属于|考虑|引起|导致|疾病|病变|类型|性质|综合征|畸形|表现)/.test(stem);
+    const knowledgeCount = opts.filter(r => String(r.detail || r.point || '').length >= 8).length;
+    if (allShort && diseaseStem && knowledgeCount >= 3) {
+      const rows = opts.map(r => {
+        const know = r.detail || r.point || r.why || '—';
+        let judge = r.why || (r.ok ? '符合题干' : '与题干不符');
+        if (skpTextOverlap(know, judge)) judge = r.ok ? '符合题干，为本题正确答案' : '与题干或本例不符';
+        return { letter: r.letter, verdict: r.ok ? 'ok' : 'no', cells: [know, judge] };
+      });
+      return { title: '选项对比 · 各选项对应疾病 / 概念', cols: ['选项', '核心特征 / 相关知识点', '与本例关系'], rows };
+    }
+    return null;
+  };
+  const skpCompareTableHtml = (table, q, opts) => {
+    if (!table || !Array.isArray(table.rows) || !table.rows.length) return '';
+    const optMap = {};
+    (opts || []).forEach(r => { optMap[r.letter] = r; });
+    let h = '<section class="skp-section skp-compare"><h2 class="skp-section-title">' + esc(table.title || '选项对比表') + '</h2>';
+    h += '<div class="skp-table-wrap"><table class="skp-compare-table"><thead><tr>' + (table.cols || []).map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>';
+    table.rows.forEach(row => {
+      const letter = String(row.letter || '').toUpperCase();
+      const opt = optMap[letter];
+      const text = String((opt && opt.text) || row.text || '');
+      const ok = row.verdict === 'ok';
+      const bad = row.verdict === 'no';
+      h += '<tr class="skp-compare-row' + (ok ? ' ok' : (bad ? ' no' : '')) + '">';
+      h += '<td class="skp-compare-opt"><div class="skp-compare-opt-head"><span class="skp-letter ' + (ok ? 'ok' : (bad ? 'no' : '')) + '">' + esc(letter) + '</span>' + (row.verdict ? '<span class="skp-verdict ' + (ok ? 'ok' : 'no') + '">' + (ok ? '正确' : '错误') + '</span>' : '') + '</div><div class="skp-opt-text">' + esc(text) + '</div></td>';
+      (Array.isArray(row.cells) ? row.cells : []).forEach(c => { h += '<td>' + esc(String(c == null ? '' : c)) + '</td>'; });
+      h += '</tr>';
+    });
+    h += '</tbody></table></div></section>';
+    return h;
+  };
+  const skpOptionCardsHtml = (opts, q, plus) => {
+    if (!Array.isArray(opts) || !opts.length) return '';
+    let h = '<section class="skp-section skp-option-analysis"><h2 class="skp-section-title">选项逐项辨析 · 每个选项的相关知识点</h2><div class="skp-opt-list">';
+    opts.forEach(r => {
+      const cls = r.ok ? 'ok' : 'no';
+      const know = r.detail || r.point || '';
+      const why = r.why && !skpTextOverlap(know, r.why) ? r.why : '';
+      const merged = !know && !why ? (r.why || r.point || r.detail || '') : '';
+      const knowLabel = (know && r.why && skpTextOverlap(know, r.why)) || (!why && know) ? '相关知识点 / 判断依据' : '对应疾病 / 相关知识点';
       h += '<article class="skp-opt-card ' + cls + '">'
-        + '<div class="skp-opt-head"><span class="skp-letter">' + esc(letter) + '</span><span class="skp-opt-text">' + esc(r.text || '') + '</span><span class="skp-verdict ' + cls + '">' + esc(r.verdict || (cls === 'ok' ? '正确' : '错误')) + '</span></div>'
-        + (r.point ? '<div class="skp-opt-point"><b>相关知识点</b>' + esc(r.point) + '</div>' : '')
-        + (why ? '<div class="skp-opt-why"><b>为什么' + (cls === 'ok' ? '选' : '不选') + '</b>' + esc(why) + '</div>' : '')
-        + (showExtra ? '<div class="skp-opt-extra"><b>解析补充</b>' + esc(extra) + '</div>' : '')
+        + '<div class="skp-opt-head"><span class="skp-letter ' + cls + '">' + esc(r.letter) + '</span><span class="skp-opt-text">' + esc(r.text || '') + '</span><span class="skp-verdict ' + cls + '">' + (r.ok ? '正确' : '错误') + '</span></div>'
+        + (know ? '<div class="skp-opt-point"><b>' + knowLabel + '</b>' + esc(know) + '</div>' : '')
+        + (why ? '<div class="skp-opt-why"><b>为什么' + (r.ok ? '选' : '不选') + '</b>' + esc(why) + '</div>' : '')
+        + (merged ? '<div class="skp-opt-point"><b>相关知识点与判断</b>' + esc(merged) + '</div>' : '')
         + '</article>';
     });
     h += '</div></section>';
@@ -2357,16 +2514,23 @@
     const subj = q.subject || subject;
     const [skpMap] = await Promise.all([ensureSkp(subj), ensureSkpConcepts()]);
     const sq = skpMap[q.id] || null;
+    const plus = skpAnalysisOf(q);
     const kpId = (sq && sq.kpId) || q.kpId;
     const concept = skpConceptOf(kpId);
     const answered = revealed || Boolean(progress[q.id] && progress[q.id].answered);
+    const opts = skpParseOptions(q, sq, plus);
     const etiology = skpDeriveAnswerEtiology(q, sq);
     let html = '<div class="skp-head-meta"><span class="pill">' + esc(q.subject || '') + '</span>' + (concept ? '<span class="pill muted-pill">对应章节：' + esc(concept.title || '') + '</span>' : (q.topic ? '<span class="pill muted-pill">' + esc(q.topic) + '</span>' : '')) + '</div>';
     if (answered) {
+      html += skpSharedHtml(q, plus);
       if (etiology) html += skpAnswerHtml(etiology);
       const qFocus = skpCleanQFocus(sq && sq.qFocus);
-      if (qFocus) html += '<section class="skp-section"><h2 class="skp-section-title">本题要点</h2><p class="skp-qfocus">' + esc(qFocus) + '</p></section>';
-      if (sq) html += skpOptionCardsHtml(sq, q);
+      const focusRedundant = qFocus && etiology && (skpTextOverlap(qFocus, etiology.summary) || (etiology.steps || []).some(st => skpTextOverlap(qFocus, st && st.text)));
+      if (qFocus && !plus && !focusRedundant) html += '<section class="skp-section"><h2 class="skp-section-title">本题要点</h2><p class="skp-qfocus">' + esc(qFocus) + '</p></section>';
+      const table = (plus && plus.table && Array.isArray(plus.table.rows) && plus.table.rows.length) ? plus.table : skpAutoTable(opts, q, sq);
+      if (table) html += skpCompareTableHtml(table, q, opts);
+      else if (opts.length) html += skpOptionCardsHtml(opts, q, plus);
+      if (plus && plus.takeaway) html += '<section class="skp-section skp-takeaway"><h2 class="skp-section-title">一句话记住 · 本题总结</h2><p class="skp-qfocus">' + esc(plus.takeaway) + '</p></section>';
       if (sq && sq.caution) html += '<section class="skp-section"><div class="skp-locked-note skp-caution">' + esc(sq.caution) + '</div></section>';
     } else {
       html += '<section class="skp-section"><div class="skp-locked-note">作答后可查看本题答案病因、选项相关知识点与选项辨析；本章通用知识脉络请到对应章节知识点查看。</div></section>';
