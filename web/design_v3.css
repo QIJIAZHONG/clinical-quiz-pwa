@@ -307,7 +307,20 @@ html[data-theme="dark"] .kp-graph-subj{background:#1f3a33;color:#cfe4dc}
 .skp-verdict.no{background:var(--red-2);color:var(--red)}
 .skp-verdict.neutral{background:var(--bg);color:var(--muted)}
 
-.skp-foot{display:flex;justify-content:center;padding:4px 0}
+/* v2.6.3 单题精析：逐项选项卡片（每项均带相关知识点） */
+.skp-opt-list{display:grid;gap:10px}
+.skp-opt-card{border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:12px;padding:11px 13px;background:var(--paper-2);display:grid;gap:7px}
+.skp-opt-card.ok{border-left-color:var(--green);background:var(--green-2)}
+.skp-opt-head{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.skp-opt-head .skp-opt-text{margin:0;flex:1 1 150px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.skp-opt-head .skp-verdict{margin-left:auto}
+.skp-opt-point,.skp-opt-why,.skp-opt-extra{font-size:12.5px;line-height:1.7;color:var(--ink-2)}
+.skp-opt-point b,.skp-opt-why b,.skp-opt-extra b{display:inline-block;margin-right:6px;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.03em}
+.skp-opt-extra{padding-top:6px;border-top:1px dashed var(--line)}
+.skp-answer-cause{border-color:var(--teal-3)}
+
+.skp-foot{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+.skp-foot-note{max-width:560px;text-align:center;font-size:12px;line-height:1.7;color:var(--muted)}
 .skp-cta{padding:12px 20px;border-radius:999px;border:1px solid var(--teal-3);background:linear-gradient(135deg,#2a9579,#146654);color:#fff;font:inherit;font-size:14px;font-weight:750;cursor:pointer}
 .skp-cta:hover{filter:brightness(1.05)}
 .skp-loading,.skp-empty{padding:24px;text-align:center;color:var(--muted);font-size:13.5px}
@@ -327,6 +340,12 @@ html[data-theme="dark"] .skp-chain-text{background:#152824;border-color:#2b574b;
 html[data-theme="dark"] .skp-qfocus{background:#2a2118;color:#e6d7c9}
 html[data-theme="dark"] .skp-table td{color:#d6e8e1}
 html[data-theme="dark"] .skp-locked-note{background:#152824;color:#90a89f}
+html[data-theme="dark"] .skp-opt-card{background:#152824;border-color:#28453e}
+html[data-theme="dark"] .skp-opt-card.ok{background:#122a22;border-left-color:#4bbf98}
+html[data-theme="dark"] .skp-opt-head .skp-opt-text{color:#e9f5f0}
+html[data-theme="dark"] .skp-opt-point,
+html[data-theme="dark"] .skp-opt-why,
+html[data-theme="dark"] .skp-opt-extra{color:#d6e8e1}
 
 /* ============ 知识地图 / 层级思维导图 ============ */
 .kp-view-toggle{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}

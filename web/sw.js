@@ -1,4 +1,4 @@
-const CACHE = 'clinical-quiz-pwa-20261231-v262';
+const CACHE = 'clinical-quiz-pwa-20261231-v263';
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./sfx.js",
   "./question-ai.js",
   "./image_supplements.js",
+  "./answer_etiology.js",
   "./data_manifest.js",
   "./kb_manifest.js",
   "./kg_manifest.js",
