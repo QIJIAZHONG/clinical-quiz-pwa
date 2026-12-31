@@ -572,3 +572,68 @@ html[data-theme="dark"] .today-strip .strip-chip.active{background:var(--teal);b
   .topbar-kp-btn{width:34px;height:34px}
   .brand h1{font-size:14px}
 }
+
+/* ---------- v2.6.2 桌面端：固定翻题栏 + 左侧学科独立滚动 ---------- */
+@media (min-width:761px){
+  /* 左侧学科导航固定在工作区高度内，只让学科列表本身滚动 */
+  .sidebar{
+    position:sticky !important;
+    top:88px !important;
+    align-self:start;
+    max-height:calc(100vh - 106px);
+    max-height:calc(100dvh - 106px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .sidebar .subject-tabs{
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(31,138,112,.42) transparent;
+    padding-right:2px;
+  }
+  .sidebar .subject-tabs::-webkit-scrollbar{width:7px}
+  .sidebar .subject-tabs::-webkit-scrollbar-track{background:transparent}
+  .sidebar .subject-tabs::-webkit-scrollbar-thumb{background:rgba(31,138,112,.34);border-radius:99px;border:1px solid transparent;background-clip:padding-box}
+  .sidebar .subject-tabs::-webkit-scrollbar-thumb:hover{background:rgba(31,138,112,.58);background-clip:padding-box}
+  html[data-theme="dark"] .sidebar .subject-tabs{scrollbar-color:rgba(125,207,186,.42) transparent}
+  html[data-theme="dark"] .sidebar .subject-tabs::-webkit-scrollbar-thumb{background:rgba(125,207,186,.38);background-clip:padding-box}
+
+  /* 上一题 / 下一题固定贴住视口底部，宽度和左边距由 app.js 与题卡区同步 */
+  .quiz-panel{padding-bottom:26px}
+  .nav-row{
+    position:fixed;
+    left:244px;
+    right:auto;
+    bottom:0;
+    width:auto;
+    z-index:42;
+    padding:12px 4px calc(12px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(180deg,rgba(243,250,247,0) 0%,rgba(243,250,247,.94) 30%,rgba(243,250,247,.99) 100%);
+    box-shadow:0 -10px 24px -22px rgba(18,64,52,.45);
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  body.nav-ready .nav-row{opacity:1;visibility:visible;pointer-events:auto}
+  html[data-theme="dark"] .nav-row{
+    background:linear-gradient(180deg,rgba(13,29,27,0) 0%,rgba(13,29,27,.92) 32%,rgba(13,29,27,.98) 100%);
+    box-shadow:0 -10px 24px -22px rgba(0,0,0,.65);
+  }
+  .shell{
+    padding-bottom:96px;
+    animation:none;
+  }
+  .shell .topbar,.shell .question-card{animation:none}
+  .btn{will-change:auto}
+}
+
+@media (max-width:760px){
+  .sidebar .subject-tabs{scrollbar-width:thin;overscroll-behavior:contain}
+}

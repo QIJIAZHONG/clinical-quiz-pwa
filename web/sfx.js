@@ -30,6 +30,15 @@
       s.buffer = b; s.connect(c.destination); s.start(0);
     } catch (_) {}
   }
+  // 首屏渲染完成后再空闲初始化音频上下文，避免首次点击时同步构造造成约 50–80ms 卡顿。
+  function warmup() {
+    if (!AC || ctx || !isOn()) return;
+    const run = () => { if (!ctx && isOn()) ensure(); };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, {timeout: 2200});
+    else setTimeout(run, 900);
+  }
+  if (document.readyState === 'complete') setTimeout(warmup, 300);
+  else window.addEventListener('load', () => setTimeout(warmup, 300), {once:true});
 
   // 单个正弦/三角音：带柔和起音与指数衰减
   function tone(c, t, freq, dur, opt) {

@@ -89,12 +89,33 @@
   if (String(savedView.groupLabel || '').startsWith('模拟考试')) { savedView.groupIds = null; savedView.groupLabel = ''; }
   const exam = {active:false, finished:false, ids:[], answers:{}, startedAt:0, deadline:0, limitMin:0, timer:null, result:null};
   const $ = id => document.getElementById(id);
+  // 桌面端底部翻题栏：与右侧题卡区同宽并贴住视口底部，移动端继续使用 CSS 的整宽固定栏。
+  const syncNavDock = () => {
+    const nav = document.querySelector('.nav-row'), panel = document.querySelector('.quiz-panel');
+    if (!nav || !panel) return;
+    if (window.matchMedia('(max-width:760px)').matches || $('mainView').hidden) {
+      nav.style.left = ''; nav.style.width = ''; nav.style.right = '';
+      document.body.classList.remove('nav-ready');
+      return;
+    }
+    const r = panel.getBoundingClientRect();
+    if (r.width <= 0) { document.body.classList.remove('nav-ready'); return; }
+    nav.style.left = Math.round(r.left) + 'px';
+    nav.style.width = Math.round(r.width) + 'px';
+    nav.style.right = 'auto';
+    document.body.classList.add('nav-ready');
+  };
+  window.addEventListener('resize', syncNavDock);
+  if (window.ResizeObserver) {
+    const navPanel = document.querySelector('.quiz-panel');
+    if (navPanel) new ResizeObserver(syncNavDock).observe(navPanel);
+  }
   const sfx = (name, allow) => { try { window.ClinicalSFX && window.ClinicalSFX.play(name, allow); } catch (_) {} };
   const KB = window.KNOWLEDGE_BANK || {points:[]};
   const kpPoints = Array.isArray(KB.points) ? KB.points : [];
   const kpById = new Map(kpPoints.map(p => [p.id, p]));
   window.KNOWLEDGE_DETAILS = window.KNOWLEDGE_DETAILS || {};
-  const current = q => Object.assign({}, q, edits[q.id] || {});
+  const current = q => edits[q.id] ? Object.assign({}, q, edits[q.id]) : q;
   let dataVersion = 0, listCacheKey = '', listCacheVal = null, saveTimer = null, savePending = false;
   let sourcesCacheKey = '', sourcesCacheVal = null, chapterItemsCacheKey = '', chapterItemsCacheVal = null, chapterCountCacheKey = '', chapterCountCacheVal = null, qtypeCacheKey = '', qtypeCacheVal = null;
   const migrateMergedData = () => {
@@ -138,7 +159,6 @@
       byId.set(q.id, q);
       knownQuestionIds.add(q.id);
       if (Array.isArray(q.mergedIds)) q.mergedIds.forEach(old => { if (old && old !== q.id) { mergedAlias.set(old, q.id); mergedLoaded = true; } });
-      hayCache.set(q.id, hayOfRaw(q));
     });
     applyCorrectionVersions(arr);
     // 题目合并别名按需迁移：旧 id 的答题/收藏/笔记/修订在对应分片加载后立即归并到新题并持久化
@@ -585,6 +605,19 @@
       sfx('tab'); render();
     });
   };
+  const keepActiveSubjectVisible = () => {
+    const tabs = $('subjectTabs'), side = $('subjectDrawer');
+    if (!tabs || !side) return;
+    const active = tabs.querySelector('.subject-tab.active');
+    if (!active) return;
+    const isScrollable = el => el && el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== 'visible';
+    const scroller = isScrollable(tabs) ? tabs : (isScrollable(side) ? side : null);
+    if (!scroller) return;
+    const r = active.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
+    const pad = 12;
+    if (r.top < sr.top + pad) scroller.scrollTop -= (sr.top + pad - r.top);
+    else if (r.bottom > sr.bottom - pad) scroller.scrollTop += (r.bottom - (sr.bottom - pad));
+  };
   const renderSubjects = () => {
     $('subjectTabs').innerHTML = subjects.map(s => '<button class="subject-tab ' + (s===subject?'active':'') + '" data-subject="' + s + '"><span>' + s + '</span><em>' + (subjectCountMap.get(s) || 0) + '</em></button>').join('');
     document.querySelectorAll('[data-subject]').forEach(b => b.onclick = async () => {
@@ -599,6 +632,7 @@
       }
       sfx('tab'); render();
     });
+    requestAnimationFrame(keepActiveSubjectVisible);
   };
   const renderSourceSelect = () => {
     const select = $('sourceSelect');
@@ -1092,6 +1126,25 @@
     questionAi.sync();
     save();
   };
+  // 仅重绘题卡（选项暂选/考试选答），不重算全科统计，避免每次点选项都卡一下。
+  const renderCardOnly = () => {
+    renderQuestion();
+    justAnsweredId = null;
+    updateExamBar();
+    questionAi.sync();
+  };
+  // 翻题轻量刷新：只更新进度、题卡与当前题相关 UI，不重算全科统计和今日条。
+  const renderNavOnly = () => {
+    $('progressText').textContent = list.length ? (index+1) + ' / ' + list.length : '0 / 0';
+    $('progressBar').style.width = list.length ? ((index+1)/list.length*100) + '%' : '0%';
+    renderQuestion();
+    justAnsweredId = null;
+    updateNoteUi();
+    updateExamBar();
+    if (answerSheetOpen()) renderAnswerSheet();
+    questionAi.sync();
+    save();
+  };
   const gradeOrdinary = (q, picked) => {
     const answer=String(q.answer||'').toUpperCase();
     const ok=isMulti(q)?normalized(picked)===normalized(answer):picked===answer;
@@ -1144,7 +1197,7 @@
       } else {
         exam.answers[q.id] = letter;
       }
-      sfx('tap'); updateExamBar(); render();
+      sfx('tap'); renderCardOnly();
       return;
     }
     if (revealed) return;
@@ -1153,10 +1206,10 @@
       picked.has(letter) ? picked.delete(letter) : picked.add(letter);
       pendingSelections[q.id] = [...picked].sort().join('');
       selected = pendingSelections[q.id];
-      sfx('tap'); renderLight();
+      sfx('tap'); renderCardOnly();
       return;
     }
-    if (manualSubmit.on) { pendingSelections[q.id] = letter; sfx('tap'); renderLight(); return; }
+    if (manualSubmit.on) { pendingSelections[q.id] = letter; sfx('tap'); renderCardOnly(); return; }
     gradeOrdinary(q, letter);
   };
   // v2.3.0 翻题：即时切换 + 轻量刷新，取消动画等待与输入锁，可连续快速翻题
@@ -1167,7 +1220,7 @@
     clearAutoNext();
     sfx(delta > 0 ? 'flip' : 'flipBack');
     index = next; selected = null; revealed = false; editing = false;
-    renderLight();
+    renderNavOnly();
   };
   const changeFilter = () => { chapterPanelOpen = false; qtypePanelOpen = false; syncPanelHosts(); groupIds=null; groupLabel=''; index=0; selected=null; groupSelections={}; clearPendingSelections(); revealed=false; editing=false; clearAutoNext(); render(); };
   const syncPanelHosts = () => {
@@ -1350,7 +1403,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.1') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.2') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
@@ -2884,6 +2937,11 @@
       await ensureSubject(subject);
       if (legacyMode && !byId.size) registerChunk(legacyBank[0] && legacyBank[0].subject, legacyBank);
       render();
+      syncNavDock();
+      requestAnimationFrame(syncNavDock);
+      const shellEl = document.querySelector('.shell');
+      if (shellEl) shellEl.addEventListener('animationend', syncNavDock, {once:true});
+      setTimeout(syncNavDock, 760);
       const gotoId = new URLSearchParams(location.search).get('goto');
       if (gotoId && !await jumpToQuestion(gotoId)) {
         for (const s of subjects) { try { await ensureSubject(s); } catch (_) {} }
