@@ -1350,7 +1350,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.0') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.1') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
