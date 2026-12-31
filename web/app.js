@@ -49,7 +49,8 @@
   let groupSelections = {};
   let noteTargetId = null;
   let list = [], index = Number.isFinite(Number(savedView.index)) ? Number(savedView.index) : 0, selected = null, revealed = false, editing = false;
-  const prefs = Object.assign({theme:'auto', font:'normal', fontFamily:'system', kpHint:true, sound:true}, saved.prefs || {});
+  const prefs = Object.assign({theme:'auto', font:'normal', fontFamily:'system', kpHint:true, sound:true, order:'chapter'}, saved.prefs || {});
+  prefs.order = prefs.order === 'random' ? 'random' : 'chapter';
   // v2.5.0：手动提交答案（默认开启）/ 答对自动下一题（默认关闭）
   const manualSubmit = { on: localStorage.getItem('manualSubmit') !== '0' };
   const autoNext = { on: localStorage.getItem('autoNextOnCorrect') === '1' };
@@ -322,14 +323,48 @@
     if (h === undefined) { h = hayOfRaw(raw); hayCache.set(raw.id, h); }
     return h;
   };
+  // ---------- 题目顺序：按教材章节顺序 / 随机顺序 ----------
+  let orderEpoch = 0;
+  let chapterOrderCacheKey = '', chapterOrderCacheVal = null;
+  const orderHash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
+  const seededShuffle = (arr, seedStr) => {
+    let t = orderHash(seedStr);
+    const rand = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+    return a;
+  };
+  const chapterOrderMap = () => {
+    if (chapterOrderCacheKey === subject && chapterOrderCacheVal) return chapterOrderCacheVal;
+    const map = new Map();
+    chapterItems().forEach((it, i) => map.set(it.label, i));
+    chapterOrderCacheKey = subject; chapterOrderCacheVal = map;
+    return map;
+  };
+  const sortRowsByChapterOrder = rows => {
+    if (!rows.length) return rows;
+    const rankMap = chapterOrderMap();
+    const idxMap = new Map();
+    const src = kpFilter ? qs : subjectQs();
+    src.forEach((q, i) => { if (!idxMap.has(q.id)) idxMap.set(q.id, i); });
+    return rows.slice().sort((a, b) => {
+      const ca = chapterOf(a), cb = chapterOf(b);
+      const ra = rankMap.has(ca) ? rankMap.get(ca) : 99999;
+      const rb = rankMap.has(cb) ? rankMap.get(cb) : 99999;
+      if (ra !== rb) return ra - rb;
+      return (idxMap.get(a.id) ?? 0) - (idxMap.get(b.id) ?? 0);
+    });
+  };
   const filtered = () => {
     const coupled = ['unanswered','wrong','correct','favorite','missing','review','repair'].includes(mode);
     const gk = groupIds ? groupIds.length + ':' + groupIds[0] + ':' + groupIds[groupIds.length - 1] : '';
-    const key = [subject, mode, sourceFilter, chapterFilters.join(','), questionTypeFilters.join(','), kpFilter || '', query, gk, coupled ? dataVersion : 0].join('|');
+    const orderMode = prefs.order === 'random' ? 'random' : 'chapter';
+    const seedKey = [subject, mode, sourceFilter, chapterFilters.join(','), questionTypeFilters.join(','), kpFilter || '', query, gk, orderMode, orderEpoch].join('|');
+    const key = seedKey + '|' + (coupled ? dataVersion : 0);
     if (key === listCacheKey && listCacheVal) return listCacheVal;
     const qlow = query.toLowerCase();
     const base = kpFilter ? qs : subjectQs();
-    const res = base.filter(raw => {
+    let res = base.filter(raw => {
       const q = current(raw), p = progress[q.id] || {};
       if (kpFilter) { if (q.kpId !== kpFilter) return false; }
       else {
@@ -346,10 +381,8 @@
       if (mode === 'favorite' && !favorites.has(q.id)) return false;
       if (query && !hayOf(raw).includes(qlow)) return false;
       return true;
-    }).sort((a,b) => {
-      if (sourceFilter !== 'all' && !kpFilter) return (a.sourceOrder || 0) - (b.sourceOrder || 0);
-      return 0;
     });
+    res = orderMode === 'random' ? seededShuffle(res, seedKey) : sortRowsByChapterOrder(res);
     listCacheKey = key; listCacheVal = res; return res;
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -584,6 +617,7 @@
     document.querySelectorAll('#soundSeg [data-sound]').forEach(b => b.classList.toggle('active', (b.dataset.sound === 'on') === soundOn));
     document.querySelectorAll('#manualSubmitSeg [data-manual-submit]').forEach(b => { const on=(b.dataset.manualSubmit==='on')===manualSubmit.on; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     document.querySelectorAll('#autoNextSeg [data-auto-next]').forEach(b => { const on=(b.dataset.autoNext==='on')===autoNext.on; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    document.querySelectorAll('#orderSeg [data-order]').forEach(b => { const on = b.dataset.order === (prefs.order === 'random' ? 'random' : 'chapter'); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     if (window.ClinicalSFX && typeof window.ClinicalSFX.setEnabled === 'function') {
       try { window.ClinicalSFX.setEnabled(soundOn); } catch (_) {}
     }
@@ -639,7 +673,7 @@
   };
   const renderSubjects = () => {
     $('subjectTabs').innerHTML = subjects.map(s => '<button class="subject-tab ' + (s===subject?'active':'') + '" data-subject="' + s + '"><span>' + s + '</span><em>' + (subjectCountMap.get(s) || 0) + '</em></button>').join('');
-    document.querySelectorAll('[data-subject]').forEach(b => b.onclick = async () => {
+    $('subjectTabs').querySelectorAll('.subject-tab[data-subject]').forEach(b => b.onclick = async () => {
       if (exam.active && !exam.finished) { alert('模拟考试进行中，请先交卷或退出考试再切换科目。'); return; }
       const target = b.dataset.subject;
       subject = target; mode='all'; sourceFilter='all'; chapterFilters=[]; questionTypeFilters=[]; kpFilter=null; query=''; groupIds=null; groupLabel=''; $('searchInput').value=''; index=0; selected=null; revealed=false; editing=false; chapterPanelOpen=false; qtypePanelOpen=false; closeSubjectDrawer();
@@ -690,17 +724,20 @@
     $('chapterTriggerCount').textContent = (Number.isFinite(visibleCount) ? visibleCount : filtered().length) + ' 题';
     $('chapterPanel').hidden = !chapterPanelOpen;
     const chapterListEl = $('chapterList');
-    if (chapterPanelOpen || chapterListEl.dataset.subject !== subject) {
-    chapterListEl.dataset.subject = subject;
-    let html = '', lastPart = '', lastChapter = '';
-    items.forEach(x => {
-      if (x.part && x.part !== lastPart) { html += '<div class="chapter-group-head">' + esc(x.part) + '</div>'; lastPart = x.part; lastChapter = ''; }
-      if (x.chapter && x.chapter !== lastChapter) { html += '<div class="chapter-subhead">' + esc(x.chapter) + '</div>'; lastChapter = x.chapter; }
-      const short = x.section || x.chapter || x.label;
-      html += '<label class="multi-item"><input type="checkbox" data-chapter="' + esc(x.label) + '"' + (chapterFilters.includes(x.label) ? ' checked' : '') + '>'
-        + '<span title="' + esc(x.label) + '">' + esc(short) + '</span><em>' + (counts.get(x.label) || 0) + '</em></label>';
-    });
-    chapterListEl.innerHTML = html;
+    const listSig = subject + '\n' + items.map(x => x.label + ':' + (counts.get(x.label) || 0)).join('\n');
+    if (chapterListEl.dataset.chapterSig !== listSig) {
+      chapterListEl.dataset.chapterSig = listSig;
+      let html = '', lastPart = '', lastChapter = '';
+      items.forEach(x => {
+        if (x.part && x.part !== lastPart) { html += '<div class="chapter-group-head">' + esc(x.part) + '</div>'; lastPart = x.part; lastChapter = ''; }
+        if (x.chapter && x.chapter !== lastChapter) { html += '<div class="chapter-subhead">' + esc(x.chapter) + '</div>'; lastChapter = x.chapter; }
+        const short = x.section || x.chapter || x.label;
+        html += '<label class="multi-item"><input type="checkbox" data-chapter="' + esc(x.label) + '"' + (chapterFilters.includes(x.label) ? ' checked' : '') + '>'
+          + '<span title="' + esc(x.label) + '">' + esc(short) + '</span><em>' + (counts.get(x.label) || 0) + '</em></label>';
+      });
+      chapterListEl.innerHTML = html;
+    } else {
+      chapterListEl.querySelectorAll('input[data-chapter]').forEach(box => { box.checked = chapterFilters.includes(box.dataset.chapter); });
     }
     const all = $('chapterAll');
     if (all) { all.checked = chapterFilters.length > 0 && chapterFilters.length === available.length; }
@@ -730,10 +767,17 @@
     trigger.setAttribute('aria-expanded', String(qtypePanelOpen));
     $('qtypeTriggerCount').textContent = n + ' 题';
     $('qtypePanel').hidden = !qtypePanelOpen;
-    $('qtypeList').innerHTML = types.map(t =>
-      '<label class="multi-item"><input type="checkbox" data-qtype="' + esc(t) + '"' + (questionTypeFilters.includes(t) ? ' checked' : '') + '>'
-      + '<span title="' + esc(qtypeLabels[t] || t) + '">' + esc(qtypeLabels[t] || t) + '</span><em>' + (counts.get(t) || 0) + '</em></label>'
-    ).join('');
+    const qtypeListEl = $('qtypeList');
+    const qtypeSig = subject + '\n' + types.map(t => t + ':' + (counts.get(t) || 0)).join('\n');
+    if (qtypeListEl.dataset.qtypeSig !== qtypeSig) {
+      qtypeListEl.dataset.qtypeSig = qtypeSig;
+      qtypeListEl.innerHTML = types.map(t =>
+        '<label class="multi-item"><input type="checkbox" data-qtype="' + esc(t) + '"' + (questionTypeFilters.includes(t) ? ' checked' : '') + '>'
+        + '<span title="' + esc(qtypeLabels[t] || t) + '">' + esc(qtypeLabels[t] || t) + '</span><em>' + (counts.get(t) || 0) + '</em></label>'
+      ).join('');
+    } else {
+      qtypeListEl.querySelectorAll('input[data-qtype]').forEach(box => { box.checked = questionTypeFilters.includes(box.dataset.qtype); });
+    }
     const all = $('qtypeAll');
     if (all) all.checked = questionTypeFilters.length > 0 && questionTypeFilters.length === types.length;
     $('qtypePanelCount').textContent = '已选 ' + questionTypeFilters.length + ' 类 · 当前 ' + n + ' 题';
@@ -1372,6 +1416,17 @@
     const b = event.target.closest('[data-auto-next]'); if (!b) return;
     autoNext.on = b.dataset.autoNext === 'on'; persistAutoNext(); applyPrefs(); if (!autoNext.on) clearAutoNext(); sfx('toggle');
   });
+  if ($('orderSeg')) $('orderSeg').addEventListener('click', event => {
+    const b = event.target.closest('[data-order]'); if (!b) return;
+    if (exam.active && !exam.finished) return;
+    const next = b.dataset.order === 'random' ? 'random' : 'chapter';
+    if (prefs.order === next && next === 'random') orderEpoch++;
+    else if (prefs.order !== next) { prefs.order = next; if (next === 'random') orderEpoch++; }
+    else return;
+    listCacheKey = '';
+    index = 0; selected = null; revealed = false; editing = false;
+    clearAutoNext(); applyPrefs(); save(); render(); sfx('toggle');
+  });
   $('soundSeg').addEventListener('click', event => {
     const b = event.target.closest('[data-sound]'); if (!b) return;
     prefs.sound = b.dataset.sound !== 'off'; applyPrefs(); save(); sfx('toggle', false);
@@ -1422,7 +1477,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.4') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.5') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
@@ -1438,6 +1493,7 @@
     const locked = exam.active && !exam.finished;
     ['sourceSelect','chapterTrigger','qtypeTrigger','chapterAll','qtypeAll','searchInput','sharedGroupMode','randomBtn','filterGroupBtn','randomGroupBtn','clearGroupBtn','resetRangeBtn','resetProgress'].forEach(id => { const el = $(id); if (el) el.disabled = locked; });
     document.querySelectorAll('#modeList [data-mode]').forEach(b => b.disabled = locked);
+    document.querySelectorAll('#orderSeg [data-order]').forEach(b => b.disabled = locked);
     renderStudyStats();
     if (locked) $('examStatus').textContent = '考试进行中，交卷后才能修改筛选条件';
   };
@@ -2257,39 +2313,82 @@
     }
     return String((q && q.answer) || '').trim();
   };
+  const skpOptionMarks = s => {
+    const str = String(s || '');
+    const marks = [];
+    const reGroup = /(?:^|[；;。\s])([A-E](?:\s*[、,，和与及]\s*[A-E])+)(?:\s*项|\s*(?=(?:均|都|为|是|常|可|不|也|仅|多|主|指|见|用|提|代|属|符|错|正)))?/g;
+    let m;
+    while ((m = reGroup.exec(str))) {
+      const letters = m[1].match(/[A-E]/g) || [];
+      if (letters.length < 2) continue;
+      const start = m.index + Math.max(0, m[0].search(/[A-E]/));
+      marks.push({ letters, start, bodyStart: reGroup.lastIndex });
+    }
+    const reSingle = /(?:^|[；;。\s])([A-E])(?:\s*(?:项|选项|[．.、：:]))/g;
+    while ((m = reSingle.exec(str))) {
+      const start = m.index + Math.max(0, m[0].search(/[A-E]/));
+      if (marks.some(mk => start >= mk.start && start < mk.bodyStart)) continue;
+      marks.push({ letters: [m[1]], start, bodyStart: reSingle.lastIndex });
+    }
+    marks.sort((a, b) => a.start - b.start);
+    return marks;
+  };
   const skpStripOptionAnalysis = txt => {
     let s = String(txt || '').trim();
     s = s.replace(/^答案[：:]\s*[A-Za-z]+[。.、：:\s]*/, '');
-    let cut = -1;
-    const m1 = /(?:^|[。；;\s])(?:A|Ａ)\s*项/.exec(s);
-    if (m1 && m1.index >= 0) cut = m1.index;
-    if (cut < 0) {
-      const m2 = /(?:^|[。；;])(?:A|Ａ)\s*[．.、：:]/.exec(s);
-      if (m2 && m2.index >= 0) cut = m2.index;
-    }
-    if (cut > 0) {
-      const ch = s.charAt(cut);
-      s = s.slice(0, cut) + (/[。；;]/.test(ch) ? '。' : '');
+    const marks = skpOptionMarks(s).filter(mk => mk.start >= 6);
+    if (marks.length) {
+      const main = s.slice(0, marks[0].start).replace(/[；;，,\s]+$/, '').trim();
+      if (main.length >= 6) s = main;
     }
     return s.replace(/\s+$/, '').replace(/\s+/g, ' ').trim();
   };
   const skpSplitSentences = s => String(s || '').replace(/([。！？!?；;])/g, '$1|').split('|').map(x => x.trim()).filter(x => x.length >= 6);
   const skpOptionRationaleMap = txt => {
     const s = String(txt || '');
-    const marks = [];
-    const re = /(?:^|[；;。\s])([A-E])(?:项|[．.、：:])/g;
-    let m;
-    while ((m = re.exec(s))) {
-      const lead = m[0].search(/[A-E]/);
-      marks.push({ letter: m[1], start: m.index + Math.max(0, lead), bodyStart: re.lastIndex });
-    }
+    const marks = skpOptionMarks(s);
     const out = {};
     marks.forEach((mk, i) => {
       const end = i + 1 < marks.length ? marks[i + 1].start : s.length;
       const seg = s.slice(mk.bodyStart, end).replace(/^[“"]([^”"]*)[”"]\s*[：:]?\s*/, '').replace(/^[：:\s]+/, '').replace(/[；;。\s]+$/, '').trim();
-      if (seg) out[mk.letter] = seg;
+      if (!seg) return;
+      mk.letters.forEach(l => { if (!out[l]) out[l] = seg; });
     });
     return out;
+  };
+  const SKP_OPT_STOP = ['检查','试验','实验','患者','诊断','治疗','表现','出现','可以','可能','下列','正确','错误','不妥','需要','进行','以下','是否','有无','明显','主要','属于','常见','符合','情况','有关','关于'];
+  const skpKeywordInRationale = (text, rat) => {
+    const raw = String(rat || '');
+    const t = String(text || '').replace(/[（）()\s“”"']/g, '').replace(/^[A-Ea-e][.．、：:]\s*/, '').trim();
+    if (t.length < 2) return '';
+    if (raw.includes(t)) return t;
+    const cores = [t];
+    const stripped = t.replace(/^(?:必要时行|应行|应选择|可进一步|进一步|下列|以下|此时|首选|关于|有关|应|行)/, '').replace(/(?:检查|检查前|试验|实验|治疗|方法|表现|标准|可能|正确|错误|为宜|不妥|均正确)$/, '');
+    if (stripped && stripped !== t) cores.unshift(stripped);
+    for (const core of cores) if (core.length >= 2 && raw.includes(core)) return core;
+    let best = '';
+    const c = stripped && stripped.length >= 2 ? stripped : t;
+    for (let i = 0; i < c.length; i++) {
+      for (let j = i + 2; j <= c.length; j++) {
+        const sub = c.slice(i, j);
+        if (sub.length <= best.length || SKP_OPT_STOP.includes(sub)) continue;
+        if (raw.includes(sub)) best = sub;
+      }
+    }
+    return best.length >= 2 ? best : '';
+  };
+  const skpClauseAround = (rat, needle) => {
+    const s = String(rat || '');
+    const idx = needle ? s.indexOf(needle) : -1;
+    if (idx < 0) return '';
+    let start = idx;
+    while (start > 0 && !/[。；;，,、：:\n]/.test(s[start - 1])) start--;
+    let end = idx + needle.length;
+    while (end < s.length && !/[。；;，,、：:\n]/.test(s[end])) end++;
+    let c = s.slice(start, end).trim();
+    c = c.replace(/^答案[：:]\s*[A-Za-z]+[。.、：:\s]*/, '').replace(/^(?:选项)?[A-E]\s*(?:项|选项)?[、，,：:\s]*/, '').replace(/^其余选项[：:]?/, '').trim();
+    if (c.length > 140) c = c.slice(0, 138) + '…';
+    return c.length >= 4 ? c : '';
   };
   const skpAnalysisOf = q => (q && skpAnalysisMap[q.id]) || null;
   const skpNormText = s => String(s || '').replace(/[\s，。；;、,.:：!?！？（）()「」“”"']/g, '');
@@ -2302,6 +2401,7 @@
     for (let i = 0; i < n; i++) { if (nb.includes(na.slice(i, i + 2))) hit++; }
     return hit / n >= 0.62;
   };
+  const skpIsNegativeStem = stem => /(不包括|不属于|不正确|错误的是|错误的一项|应除外|除外|不是|并非|不符合|最不可能|不妥|不必要|不需要|不宜|不应|不能|禁止|禁用|无必要|无关|不恰当|不合理)/.test(String(stem || ''));
   const skpDeriveAnswerEtiology = (q, sq) => {
     if (!q) return null;
     const plus = skpAnalysisOf(q);
@@ -2312,7 +2412,7 @@
     if (curated && (curated.summary || (curated.steps && curated.steps.length))) return curated;
     const answerText = skpAnswerText(q, sq) || '本题答案';
     const stem = String(q.stem || '');
-    const negative = /(不包括|不属于|不正确|错误的是|错误的一项|应除外|除外|不是|并非|不符合)/.test(stem);
+    const negative = skpIsNegativeStem(stem);
     const causal = /(病因|原因|机制|导致|引起|见于|畸形|表现|面容|最可能|诊断|中毒|损伤|缺乏|障碍)/.test(stem);
     const label = negative ? '答案辨析' : (causal ? '答案病因' : '答案依据');
     const rows = sq && Array.isArray(sq.optionTable) ? sq.optionTable : [];
@@ -2325,20 +2425,30 @@
     if (!exp) exp = correctWhy || ('本题答案为 ' + answerText + '，请结合对应章节知识点理解其依据。');
     let sents = skpSplitSentences(exp);
     if (!sents.length) sents = [exp];
-    if (sents.length > 6) sents = sents.slice(0, 6);
+    if (sents.length > 10) sents = sents.slice(0, 10);
     let summary = sents[0] || exp;
+    if (answerText && answerText.length >= 2) {
+      const hit = sents.find(s => s.includes(answerText) || (skpTextOverlap(s, answerText) && s.length >= 12));
+      if (hit) summary = hit;
+    }
     summary = summary.replace(/[；;、，,\s]+$/, '');
     if (!/[。！？!?]$/.test(summary)) summary += '。';
-    if (summary.length > 190) summary = summary.slice(0, 188) + '…';
+    if (summary.length > 240) summary = summary.slice(0, 238) + '…';
     const steps = [{ stage: '本题答案', text: answerText + (q.answer ? '（选项 ' + String(q.answer).toUpperCase().split('').join('、') + '）' : '') }];
+    if (q.sharedGroupStem) {
+      const sharedTxt = String(q.sharedGroupStem).replace(/\s+/g, ' ').trim();
+      const sharedShort = sharedTxt.length > 160 ? sharedTxt.slice(0, 158) + '…' : sharedTxt;
+      steps.push({ stage: '共用题干定位', text: '先回看共用题干的关键病史与检查：' + sharedShort + ' 本题问「' + stem + '」，应选 ' + answerText + '。' });
+    }
+    sents.slice(0, 1).forEach(s => steps.push({ stage: '答案依据', text: s.length > 360 ? s.slice(0, 358) + '…' : s }));
     sents.slice(1).forEach((s, i) => {
-      const stage = i === 0 ? '答案机制' : (i === 1 ? '进一步理解' : (i === 2 ? '选项排除' : '补充说明'));
-      steps.push({ stage, text: s.length > 210 ? s.slice(0, 208) + '…' : s });
+      const stage = i === 0 ? '答案机制 / 推理' : (i <= 3 ? '进一步理解' : '补充说明');
+      steps.push({ stage, text: s.length > 360 ? s.slice(0, 358) + '…' : s });
     });
     if (correctWhy && correctWhy.length >= 12 && !skpTextOverlap(exp, correctWhy)) {
-      steps.push({ stage: '对应题干', text: correctWhy.length > 210 ? correctWhy.slice(0, 208) + '…' : correctWhy });
+      steps.push({ stage: '对应题干', text: correctWhy.length > 360 ? correctWhy.slice(0, 358) + '…' : correctWhy });
     }
-    const marks = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+    const marks = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
     steps.forEach((s, i) => { s.stage = (marks[i] || (i + 1) + '.') + ' ' + s.stage; });
     return { label, title: answerText, summary, steps };
   };
@@ -2369,7 +2479,10 @@
     let h = '<section class="skp-section skp-shared"><h2 class="skp-section-title">共用题干 · 病例背景' + (q.sharedGroupLabel ? ' <span class="skp-shared-label">' + esc(q.sharedGroupLabel) + '</span>' : '') + '</h2>';
     h += '<p class="skp-shared-stem">' + esc(q.sharedGroupStem) + '</p>';
     if (plus && plus.sharedNote) h += '<div class="skp-shared-note"><b>与本题的关系</b>' + esc(plus.sharedNote) + '</div>';
-    else h += '<div class="skp-shared-note"><b>与本题的关系</b>本题须在以上共用题干背景下作答；下方「答案病因」和选项对比中的“本例”均指共用题干中的患者。</div>';
+    else {
+      const ansText = skpAnswerText(q, null);
+      h += '<div class="skp-shared-note"><b>与本题的关系</b>本题问「' + esc(q.stem || '') + '」，正确答案为「' + esc(ansText) + '」。先回看共用题干中的关键病史、体征和检查，再结合下方「答案病因 / 答案依据」与逐项选项解析，理解为什么选它、为什么不选其他选项。</div>';
+    }
     h += '</section>';
     return h;
   };
@@ -2378,7 +2491,8 @@
     const sqRows = Array.isArray(sq && sq.optionTable) ? sq.optionTable : [];
     const sqMap = {};
     sqRows.forEach(r => { if (r && r.letter) sqMap[String(r.letter).toUpperCase()] = r; });
-    const reasonMap = skpOptionRationaleMap(cleanRationaleDisplay(q && q.rationale));
+    const ratRaw = cleanRationaleDisplay(q && q.rationale);
+    const reasonMap = skpOptionRationaleMap(ratRaw);
     const curatedMap = {};
     if (plus && plus.table && Array.isArray(plus.table.rows)) plus.table.rows.forEach(r => { if (r && r.letter) curatedMap[String(r.letter).toUpperCase()] = r; });
     const ansLetters = String((q && q.answer) || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -2387,32 +2501,46 @@
       const sr = sqMap[letter] || {};
       const cr = curatedMap[letter];
       const ok = ansLetters.includes(letter) || Boolean(cr && cr.verdict === 'ok');
-      const extra = String(reasonMap[letter] || '').trim();
       if (cr && Array.isArray(cr.cells) && cr.cells.length) {
         const cells = cr.cells;
-        return { letter, text, ok, verdict: ok ? '正确' : '错误', why: cells[cells.length - 1] || '', point: '', detail: cells.slice(0, cells.length - 1).join('；'), extra: '', curated: true };
+        const curatedFull = cells.join('；');
+        return { letter, text, ok, verdict: ok ? '正确' : '错误', why: cells[cells.length - 1] || '', point: '', detail: cells.slice(0, cells.length - 1).join('；'), extra: '', full: curatedFull, curated: true };
+      }
+      let extra = String(reasonMap[letter] || '').trim();
+      if (!extra) {
+        const kw = skpKeywordInRationale(text, ratRaw);
+        if (kw) {
+          extra = skpClauseAround(ratRaw, kw);
+          if (ok && extra && extra.length < 36) {
+            const sent = skpSplitSentences(ratRaw).find(s => s.includes(kw));
+            if (sent && sent.length > extra.length) extra = sent.replace(/[，,；;]?\s*故(?:选|答案选?)[A-E].*$/, '').replace(/[。；;]+$/, '').trim();
+          }
+        }
       }
       let why = String(sr.why || '').trim().replace(/^[“"]([^”"]*)[”"]\s*[:：]?\s*/, '');
+      const negativeStem = skpIsNegativeStem(q && q.stem);
       let point = String(sr.point || '').trim();
       if (point) {
         const afterDot = point.replace(/^[^·]*·\s*/, '');
         if (!afterDot || afterDot.length < 6 || afterDot === text || (afterDot.length >= Math.min(text.length - 2, 8) && text.includes(afterDot))) point = '';
       }
-      let detail = extra;
-      if (why && detail) {
-        if (detail.startsWith(why)) detail = detail.slice(why.length).replace(/^[，。；;、\s]+/, '');
-        else if (detail.includes(why)) detail = detail.replace(why, '').replace(/^[，。；;、\s]+/, '').replace(/([，。；;、])\1+/g, '$1').trim();
-      }
-      if (!point && detail && skpNormText(detail) !== skpNormText(why)) { point = detail; detail = ''; }
-      if (!why) why = detail || extra || (ok ? '符合题意，为正确答案。' : '与题干或本例不符。');
-      if (skpTextOverlap(point, why)) {
-        if (skpNormText(why).length >= skpNormText(point).length) point = ''; else why = '';
-      }
-      if (!point && !why && extra) point = extra;
-      if (detail && (skpTextOverlap(detail, point) || skpTextOverlap(detail, why))) {
-        if (skpNormText(detail).length <= Math.max(skpNormText(point).length, skpNormText(why).length) + 4) detail = '';
-      }
-      return { letter, text, ok, verdict: sr.verdict || (ok ? '正确' : '错误'), why, point, detail, extra: '', curated: false };
+      let full = '';
+      const addPiece = t => {
+        const piece = String(t || '').trim();
+        if (!piece) return;
+        if (!full) { full = piece; return; }
+        if (skpTextOverlap(full, piece)) { if (piece.length > full.length + 8) full = piece; return; }
+        full = full.replace(/[；;。\s]+$/, '') + '；' + piece;
+      };
+      addPiece(extra);
+      addPiece(why);
+      if (point && !skpTextOverlap(point, text)) addPiece(point);
+      const fallbackWhy = negativeStem
+        ? (ok ? '本题为反向设问，该项正是「不必要 / 不正确 / 不属于」的一项，故为本题答案。' : '该项本身并非反向设问所指的「不必要 / 不正确」项，故不选。')
+        : (ok ? '符合题干，为本题正确答案。' : '不符合题干或本例，为错误选项。');
+      if (!why) why = extra || fallbackWhy;
+      if (!full) full = fallbackWhy;
+      return { letter, text, ok, verdict: sr.verdict || (ok ? '正确' : '错误'), why, point, detail: extra, extra: '', full, curated: false };
     });
   };
   const skpIsComboText = s => String(s || '').split(/[,，、;；]/).map(x => x.trim()).filter(x => x.length >= 2).length >= 2;
@@ -2443,6 +2571,7 @@
   };
   const skpAutoTable = (opts, q, sq) => {
     if (!Array.isArray(opts) || opts.length < 4) return null;
+    if (skpIsNegativeStem(q && q.stem)) return null;
     const comboCount = opts.filter(r => skpIsComboText(r.text)).length;
     const stem = String((q && q.stem) || '');
     if (comboCount >= 3) {
@@ -2469,6 +2598,31 @@
       return { title: '选项对比 · 各选项对应疾病 / 概念', cols: ['选项', '核心特征 / 相关知识点', '与本例关系'], rows };
     }
     return null;
+  };
+  const skpUniversalOptionsTable = (opts, q) => {
+    if (!Array.isArray(opts) || !opts.length) return null;
+    const stem = String((q && q.stem) || '');
+    const negative = skpIsNegativeStem(stem);
+    const fallback = r => {
+      if (negative) return r.ok ? '本题为反向设问，该项正是「不必要 / 不正确 / 不属于」的一项，故为本题答案。' : '该项本身并非反向设问所指的「不必要 / 不正确」项，故不选。';
+      return r.ok ? '符合题干，为本题正确答案。' : '不符合题干或本例，为错误选项。';
+    };
+    return {
+      title: negative ? '选项逐项精析 · 每个选项的相关知识点与「为何不选 / 应选」' : '选项逐项精析 · 每个选项的相关知识点与判断依据',
+      cols: ['选项', '相关知识点 / 为什么选或不选'],
+      rows: opts.map(r => {
+        let content = String(r.full || '').trim();
+        if (!content) {
+          const parts = [];
+          if (r.detail) parts.push(r.detail);
+          if (r.why && !skpTextOverlap(r.detail, r.why)) parts.push(r.why);
+          if (!parts.length && r.why) parts.push(r.why);
+          content = parts.join('；');
+        }
+        if (!content) content = fallback(r);
+        return { letter: r.letter, verdict: r.ok ? 'ok' : 'no', cells: [content] };
+      })
+    };
   };
   const skpCompareTableHtml = (table, q, opts) => {
     if (!table || !Array.isArray(table.rows) || !table.rows.length) return '';
@@ -2527,7 +2681,7 @@
       const qFocus = skpCleanQFocus(sq && sq.qFocus);
       const focusRedundant = qFocus && etiology && (skpTextOverlap(qFocus, etiology.summary) || (etiology.steps || []).some(st => skpTextOverlap(qFocus, st && st.text)));
       if (qFocus && !plus && !focusRedundant) html += '<section class="skp-section"><h2 class="skp-section-title">本题要点</h2><p class="skp-qfocus">' + esc(qFocus) + '</p></section>';
-      const table = (plus && plus.table && Array.isArray(plus.table.rows) && plus.table.rows.length) ? plus.table : skpAutoTable(opts, q, sq);
+      const table = (plus && plus.table && Array.isArray(plus.table.rows) && plus.table.rows.length) ? plus.table : (skpAutoTable(opts, q, sq) || skpUniversalOptionsTable(opts, q));
       if (table) html += skpCompareTableHtml(table, q, opts);
       else if (opts.length) html += skpOptionCardsHtml(opts, q, plus);
       if (plus && plus.takeaway) html += '<section class="skp-section skp-takeaway"><h2 class="skp-section-title">一句话记住 · 本题总结</h2><p class="skp-qfocus">' + esc(plus.takeaway) + '</p></section>';

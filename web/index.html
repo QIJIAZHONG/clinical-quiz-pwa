@@ -9,12 +9,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="临床题库">
 <title>临床一类题库 · 个人刷题</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261231-v2-6-4">
-<link rel="icon" type="image/png" sizes="192x192" href="app_icon_192.png?v=20261231-v2-6-4">
-<link rel="apple-touch-icon" href="app_icon_180.png?v=20261231-v2-6-4">
-<link rel="stylesheet" href="styles.css?v=20261231-v2-6-4">
-<link rel="stylesheet" href="design_v2.css?v=20261231-v2-6-4">
-<link rel="stylesheet" href="design_v3.css?v=20261231-v2-6-4">
+<link rel="manifest" href="manifest.webmanifest?v=20261231-v2-6-5">
+<link rel="icon" type="image/png" sizes="192x192" href="app_icon_192.png?v=20261231-v2-6-5">
+<link rel="apple-touch-icon" href="app_icon_180.png?v=20261231-v2-6-5">
+<link rel="stylesheet" href="styles.css?v=20261231-v2-6-5">
+<link rel="stylesheet" href="design_v2.css?v=20261231-v2-6-5">
+<link rel="stylesheet" href="design_v3.css?v=20261231-v2-6-5">
 </head>
 <body>
 <div class="intro-splash" id="introSplash" hidden aria-hidden="true">
@@ -124,7 +124,7 @@
   <div class="skp-body" id="skpBody"></div>
 </section>
 <section class="settings-page" id="settingsPage" hidden>
-  <div class="settings-heading"><button class="icon-btn" id="settingsBack" aria-label="返回">←</button><div><strong id="settingsHeadingTitle">设置</strong><span id="settingsSubjectLabel">外科</span></div><span class="settings-ver" id="settingsVer">2.6.4</span></div>
+  <div class="settings-heading"><button class="icon-btn" id="settingsBack" aria-label="返回">←</button><div><strong id="settingsHeadingTitle">设置</strong><span id="settingsSubjectLabel">外科</span></div><span class="settings-ver" id="settingsVer">2.6.5</span></div>
   <div class="settings-content">
     <!-- ============ 设置首页 ============ -->
     <div class="settings-panel" data-settings-panel="home">
@@ -156,7 +156,7 @@
       <section class="settings-card"><h2>练习范围</h2><div class="mode-list settings-modes" id="modeList">
         <button data-mode="all" class="mode-btn active"><span>全部题目</span><em id="allModeCount">0</em></button><button data-mode="unanswered" class="mode-btn"><span>未作答</span><em id="unansweredCount">0</em></button><button data-mode="missing" class="mode-btn"><span>答案待补</span><em id="missingCount">0</em></button><button data-mode="review" class="mode-btn"><span>待核对</span><em id="reviewCount">0</em></button><button data-mode="repair" class="mode-btn"><span>题干/配图待修复</span><em id="repairCount">0</em></button><button data-mode="wrong" class="mode-btn"><span>错题本</span><em id="wrongCount">0</em></button><button data-mode="correct" class="mode-btn"><span>正确题</span><em id="correctCount">0</em></button><button data-mode="favorite" class="mode-btn"><span>我的收藏</span><em id="favoriteCount">0</em></button>
       </div><div class="settings-filters"><div class="multi-filter" id="chapterFilterBox"><span class="multi-label">教材章节（可多选）</span><button type="button" class="multi-trigger" id="chapterTrigger" aria-expanded="false"><span id="chapterTriggerText">全部章节</span><em id="chapterTriggerCount">—</em></button><div class="multi-panel" id="chapterPanel" hidden><div class="multi-panel-head"><label class="multi-all"><input type="checkbox" id="chapterAll"> 全选</label><span id="chapterPanelCount"></span></div><div class="multi-list" id="chapterList"></div></div></div><div class="multi-filter" id="qtypeFilterBox"><span class="multi-label">题型（可多选）</span><button type="button" class="multi-trigger" id="qtypeTrigger" aria-expanded="false"><span id="qtypeTriggerText">全部题型</span><em id="qtypeTriggerCount">—</em></button><div class="multi-panel" id="qtypePanel" hidden><div class="multi-panel-head"><label class="multi-all"><input type="checkbox" id="qtypeAll"> 全选</label><span id="qtypePanelCount"></span></div><div class="multi-list" id="qtypeList"></div></div></div><label class="settings-search">搜索题干或选项<input id="searchInput" placeholder="输入关键词" autocomplete="off"></label></div><p class="filter-count" id="filterCount" role="status"></p><details class="source-details"><summary>按文件来源筛选（辅助）</summary><label>原始文件<select id="sourceSelect" class="source-select"><option value="all">全部原始文件</option></select></label></details><button class="outline-btn" id="randomBtn">随机一题</button></section>
-      <section class="settings-card"><h2>作答与翻题</h2><div class="pref-row"><span>手动提交答案</span><div class="seg" id="manualSubmitSeg"><button type="button" data-manual-submit="on">开启</button><button type="button" data-manual-submit="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">开启后先选选项再点「提交答案」才判题；关闭则点选项立即判题。多选题始终需要点「提交答案」。</p><div class="pref-row" style="margin-top:12px"><span>答对后自动下一题</span><div class="seg" id="autoNextSeg"><button type="button" data-auto-next="on">开启</button><button type="button" data-auto-next="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">答对后约 0.8 秒自动进入下一题；答错、待核对、模拟考试与最后一题不自动跳转。</p></section>
+      <section class="settings-card"><h2>作答与翻题</h2><div class="pref-row"><span>手动提交答案</span><div class="seg" id="manualSubmitSeg"><button type="button" data-manual-submit="on">开启</button><button type="button" data-manual-submit="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">开启后先选选项再点「提交答案」才判题；关闭则点选项立即判题。多选题始终需要点「提交答案」。</p><div class="pref-row" style="margin-top:12px"><span>答对后自动下一题</span><div class="seg" id="autoNextSeg"><button type="button" data-auto-next="on">开启</button><button type="button" data-auto-next="off">关闭</button></div></div><p class="side-note note-description" style="margin-top:10px">答对后约 0.8 秒自动进入下一题；答错、待核对、模拟考试与最后一题不自动跳转。</p><div class="pref-row" style="margin-top:12px"><span>题目顺序</span><div class="seg" id="orderSeg"><button type="button" data-order="chapter">按章节顺序</button><button type="button" data-order="random">随机顺序</button></div></div><p class="side-note note-description" style="margin-top:10px">按章节顺序：按人卫教材「篇 → 章 → 节」顺序排列；随机顺序：在当前筛选范围内打乱题序，翻题与作答时顺序保持稳定；切换筛选或再次点击已选中的「随机顺序」可重新洗牌。</p></section>
     </div>
 
     <!-- ============ 组题与重置 ============ -->
@@ -213,7 +213,7 @@
     <!-- ============ 题库说明 ============ -->
     <div class="settings-panel" data-settings-panel="about" hidden>
       <div class="settings-panel-head"><h2>题库与教材说明</h2><p>关于题量、质量口径、考点库和教材页码。</p></div>
-      <section class="settings-card"><h2>题库说明</h2><p class="side-note">正式题库已通过质量筛选：只保留有可靠答案、完整解析、完整选项和题干可正常阅读的题目。无法修复的缺答案、缺图、残文或错位题已移出；重复题已合并并保留多来源记录。个人订正会标为“个人修订”。原卷缺图而被移出的影像题已恢复，并对无图影像题补充“影像特征”客观文字描述（作答前显示、不含诊断结论）。题目按人卫教材 篇 > 章 > 节 体系归类。v2.5.0 更新：支持手动提交答案、答对后可选自动进入下一题；顶部重置 / 问 AI / 笔记 / 笔记夹收纳到「工具」下拉；共用题改为公共材料在上、小题左右滑动；题目信息与来源路径收紧到题干上方一行。v2.5.1 更新：新增字体族切换（跟随系统 / 默认黑体）。v2.6.0 更新：新增独立大类「统计学与流行病学」（160 题，医学统计学 + 流行病学思考练习题）；重构诊断学/健康评估共用题干与病例题组，修复缺题干、截断选项与错误答案；全库 29 个科目检索并归一共用题组元数据；答题记录沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.1 更新：统计学与流行病学 160 题详细解析与选项辨析全部重写，逐题复核答案并修正 2 处答案；该大类考点由 12 个章节级细化为 62 个可检索知识点；全站同步升级缓存版本，答题记录继续沿用同一存储键与题目 ID。v2.6.2 更新：桌面端「上一题 / 下一题」翻题栏固定在视口底部并与题卡区对齐；左侧学科列表固定高度、独立滚动并自动定位当前学科；精简题目分片冗余字段（体积减少约 27%）、搜索索引与题面渲染改为按需计算、点选与翻题不再重算全科统计，缩短进入与翻题等待；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.3 更新：单题精析改为只保留与本题直接相关的内容——新增「答案病因」，针对本题正确答案逐题说明它为什么导致题干表现（例如马方综合征如何导致长颅畸形）；其余选项改为逐项卡片，每个选项都给出相关知识点与选/不选理由；原单题精析中的章节通用疾病发生逻辑链与宽泛知识内容整体归入对应章节知识点页面；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.4 更新：单题精析新增「共用题干 · 病例背景」，把共用题干与本题答案的推理关系讲清楚；每道题按选项逐项给出对应疾病/病理状态、核心知识点和与本例关系，可对比的体征组合题与疾病选项题自动生成“选项对比表”（如语颤/叩诊/呼吸音组合→对应疾病）；修正共用题干题（如脊髓半切 T8 受压题）的普通详细解析，去掉“按本题给定答案”等与题干脱节的套话；章节知识点页不再重复显示两段同义因果链；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。</p></section>
+      <section class="settings-card"><h2>题库说明</h2><p class="side-note">正式题库已通过质量筛选：只保留有可靠答案、完整解析、完整选项和题干可正常阅读的题目。无法修复的缺答案、缺图、残文或错位题已移出；重复题已合并并保留多来源记录。个人订正会标为“个人修订”。原卷缺图而被移出的影像题已恢复，并对无图影像题补充“影像特征”客观文字描述（作答前显示、不含诊断结论）。题目按人卫教材 篇 > 章 > 节 体系归类。v2.5.0 更新：支持手动提交答案、答对后可选自动进入下一题；顶部重置 / 问 AI / 笔记 / 笔记夹收纳到「工具」下拉；共用题改为公共材料在上、小题左右滑动；题目信息与来源路径收紧到题干上方一行。v2.5.1 更新：新增字体族切换（跟随系统 / 默认黑体）。v2.6.0 更新：新增独立大类「统计学与流行病学」（160 题，医学统计学 + 流行病学思考练习题）；重构诊断学/健康评估共用题干与病例题组，修复缺题干、截断选项与错误答案；全库 29 个科目检索并归一共用题组元数据；答题记录沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.1 更新：统计学与流行病学 160 题详细解析与选项辨析全部重写，逐题复核答案并修正 2 处答案；该大类考点由 12 个章节级细化为 62 个可检索知识点；全站同步升级缓存版本，答题记录继续沿用同一存储键与题目 ID。v2.6.2 更新：桌面端「上一题 / 下一题」翻题栏固定在视口底部并与题卡区对齐；左侧学科列表固定高度、独立滚动并自动定位当前学科；精简题目分片冗余字段（体积减少约 27%）、搜索索引与题面渲染改为按需计算、点选与翻题不再重算全科统计，缩短进入与翻题等待；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.3 更新：单题精析改为只保留与本题直接相关的内容——新增「答案病因」，针对本题正确答案逐题说明它为什么导致题干表现（例如马方综合征如何导致长颅畸形）；其余选项改为逐项卡片，每个选项都给出相关知识点与选/不选理由；原单题精析中的章节通用疾病发生逻辑链与宽泛知识内容整体归入对应章节知识点页面；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.4 更新：单题精析新增「共用题干 · 病例背景」，把共用题干与本题答案的推理关系讲清楚；每道题按选项逐项给出对应疾病/病理状态、核心知识点和与本例关系，可对比的体征组合题与疾病选项题自动生成“选项对比表”（如语颤/叩诊/呼吸音组合→对应疾病）；修正共用题干题（如脊髓半切 T8 受压题）的普通详细解析，去掉“按本题给定答案”等与题干脱节的套话；章节知识点页不再重复显示两段同义因果链；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。v2.6.5 更新：修复章节 / 题型多选筛选——连续勾选多节会正常累加，不再被重置成只剩最后一节；新增「题目顺序」设置，可在「按章节顺序」与「随机顺序」之间切换，随机顺序在当前筛选范围内稳定打乱、可重新洗牌；全库单题精析补齐为每题专属的逐项选项知识点表与答案依据：共用题干题给出共用病例与本题的关系，反向设问（不必要 / 错误 / 不属于）逐项说明为何选或不选，低信息量题目从原解析逐项抽取相关内容；答题记录仍沿用同一存储键与题目 ID，旧版记录可继承到新版本。</p></section>
       <section class="settings-card"><h2>考点知识库与人卫教材定位</h2><p class="side-note">全部题目均已归入对应考点；题目页只显示“考点：××”，不写答案提示或疾病推断。教材版次采用人民卫生出版社最新一轮规划教材（第十轮，2024 年版为主，诊断学/内科学/外科学/妇产科学/儿科学等均为第 10 版）。已核实目录的章节直接标注起止页码；其余学科标注版次与对应章节，不编造页码。</p></section>
       <section class="settings-card"><h2>版本</h2><p class="side-note">临床题库 v2.4.0（2026-12-29）：题目与选项同屏展示，共用备选答案/共用题干默认折叠可展开，取消题卡内嵌套滚动；考点详情长分区折叠面板 + 分区快捷导航，非核心区默认收起；全站字体统一为系统默认字体；保留章节导航、分片懒加载、作答局部重绘、线条开屏与音效。</p></section>
     </div>
@@ -228,16 +228,16 @@
   <div class="question-ai-body"><div id="questionAiWelcome" class="question-ai-welcome"><b>哪里没理解，直接问。</b><p>可以问解题思路、疾病机制、相似概念的区别，或让 AI 举个例子。</p><p>使用设置中已保存的 DeepSeek 接口；仅在提问时发送本题资料和近期对话。AI 讲解供学习参考，存疑处结合教材核对。</p></div><div id="questionAiMessages" class="question-ai-messages" role="log" aria-label="本题 AI 对话" aria-relevant="additions"></div></div>
   <div class="question-ai-composer"><div id="questionAiQuick" class="question-ai-quick"><button type="button" data-ai-prompt="先给我解题提示，帮我抓住关键线索，暂时不要公布答案。">给我提示</button><button type="button" data-ai-prompt="请完整解析这道题，逐项说明各选项为什么对或错。">逐项讲解</button><button type="button" data-ai-prompt="请详细解释这道题背后的机制、相关知识点和易混概念，帮助我理解和记忆。">讲透知识点</button></div><form id="questionAiForm"><label class="sr-only" for="questionAiInput">关于本题的提问</label><textarea id="questionAiInput" maxlength="4000" rows="2" placeholder="例如：为什么这个表现支持该诊断？另一选项为什么不对？"></textarea><button type="submit" class="edit-btn save" id="questionAiSend">发送</button><button type="button" class="outline-btn" id="questionAiStop" hidden>停止</button></form><div class="question-ai-footer"><span id="questionAiStatus" role="status"></span><button class="text-btn" id="questionAiRetry" hidden>重试</button><button class="text-btn" id="questionAiSettings">接口设置</button><button class="text-btn" id="clearQuestionAi">清空本题对话</button></div></div>
 </dialog>
-<script src="data_manifest.js?v=20261231-v2-6-4"></script>
-<script src="kb_manifest.js?v=20261231-v2-6-4"></script>
-<script src="kg_manifest.js?v=20261231-v2-6-4"></script>
-<script src="skp_manifest.js?v=20261231-v2-6-4"></script>
-<script src="sfx.js?v=20261231-v2-6-4"></script>
-<script src="question-ai.js?v=20261231-v2-6-4"></script>
-<script src="image_supplements.js?v=20261231-v2-6-4"></script>
-<script src="answer_etiology.js?v=20261231-v2-6-4"></script>
-<script src="analysis_plus.js?v=20261231-v2-6-4"></script>
-<script src="app.js?v=20261231-v2-6-4"></script>
-<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20261231-v2-6-4').catch(() => {}));</script>
+<script src="data_manifest.js?v=20261231-v2-6-5"></script>
+<script src="kb_manifest.js?v=20261231-v2-6-5"></script>
+<script src="kg_manifest.js?v=20261231-v2-6-5"></script>
+<script src="skp_manifest.js?v=20261231-v2-6-5"></script>
+<script src="sfx.js?v=20261231-v2-6-5"></script>
+<script src="question-ai.js?v=20261231-v2-6-5"></script>
+<script src="image_supplements.js?v=20261231-v2-6-5"></script>
+<script src="answer_etiology.js?v=20261231-v2-6-5"></script>
+<script src="analysis_plus.js?v=20261231-v2-6-5"></script>
+<script src="app.js?v=20261231-v2-6-5"></script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20261231-v2-6-5').catch(() => {}));</script>
 </body>
 </html>
