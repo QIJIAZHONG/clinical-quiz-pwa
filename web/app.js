@@ -132,14 +132,17 @@
   };
   const registerChunk = (subj, arr) => {
     chunkBySubject.set(subj, arr);
+    let mergedLoaded = false;
     arr.forEach(q => {
       if (!q || !q.id) return;
       byId.set(q.id, q);
       knownQuestionIds.add(q.id);
-      if (Array.isArray(q.mergedIds)) q.mergedIds.forEach(old => { if (old && old !== q.id) mergedAlias.set(old, q.id); });
+      if (Array.isArray(q.mergedIds)) q.mergedIds.forEach(old => { if (old && old !== q.id) { mergedAlias.set(old, q.id); mergedLoaded = true; } });
       hayCache.set(q.id, hayOfRaw(q));
     });
     applyCorrectionVersions(arr);
+    // 题目合并别名按需迁移：旧 id 的答题/收藏/笔记/修订在对应分片加载后立即归并到新题并持久化
+    if (mergedLoaded) { migrateMergedData(); save(); }
   };
   const loadScript = src => new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -1347,7 +1350,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.5.1') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.0') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
