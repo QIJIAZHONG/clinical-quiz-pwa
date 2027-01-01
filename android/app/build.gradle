@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
 
 android { namespace 'cn.lazynote.clinicalquiz'; compileSdk 35
-    defaultConfig { applicationId 'cn.lazynote.clinicalquiz'; minSdk 23; targetSdk 35; versionCode 31; versionName '2.6.8' }
+    defaultConfig { applicationId 'cn.lazynote.clinicalquiz'; minSdk 23; targetSdk 35; versionCode 32; versionName '2.6.9' }
 }

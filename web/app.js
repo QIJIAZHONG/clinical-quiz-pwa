@@ -1612,7 +1612,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.8') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.9') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
     if (valid === 'ai') {
@@ -2552,11 +2552,12 @@
     }
     const curated = skpAnswerEtiologyMap[q.id];
     if (curated && (curated.summary || (curated.steps && curated.steps.length))) return curated;
+    const packed = sq && sq.answerMech;
+    if (packed && (packed.summary || (packed.steps && packed.steps.length))) return packed;
     const answerText = skpAnswerText(q, sq) || '本题答案';
     const stem = String(q.stem || '');
     const negative = skpIsNegativeStem(stem);
-    const causal = /(病因|原因|机制|导致|引起|见于|畸形|表现|面容|最可能|诊断|中毒|损伤|缺乏|障碍)/.test(stem);
-    const label = negative ? '答案辨析' : (causal ? '答案病因' : '答案依据');
+    const label = negative ? '答案辨析' : '答案依据';
     const rows = sq && Array.isArray(sq.optionTable) ? sq.optionTable : [];
     const ansLetters = String(q.answer || '').toUpperCase().replace(/[^A-Z]/g, '');
     const correctRows = rows.filter(r => r && ansLetters.includes(String(r.letter || '').toUpperCase()) && (!r.verdict || /对|正确|应选/.test(r.verdict)));
