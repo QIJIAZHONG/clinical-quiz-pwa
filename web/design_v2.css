@@ -799,3 +799,7 @@ html[data-theme="dark"] .emoji,.dark-ignore{}
   .settings-panel:not([hidden]){animation:none !important}
   .intro-splash{transition:none !important}
 }
+/* v2.6.8 AI settings: custom API URL + model fetch */
+.ai-config #deepseekUrl{width:260px}
+.ai-config #fetchAiModels{height:40px}
+@media(max-width:700px){.ai-config #deepseekUrl{width:100%}}

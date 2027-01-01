@@ -23,7 +23,20 @@
   const notes = saved.notes || {};
   const correctionVersions = saved.correctionVersions || {};
   const savedView = saved.view || {};
-  const aiSettings = saved.ai || {key:'', model:'deepseek-chat'};
+  const savedAi = saved.ai && typeof saved.ai === 'object' ? saved.ai : {};
+  const aiSettings = Object.assign({key:'', model:'deepseek-chat', url:'https://api.deepseek.com', models:[]}, savedAi);
+  if (!Array.isArray(aiSettings.models)) aiSettings.models = [];
+  if (!aiSettings.url || !String(aiSettings.url).trim()) aiSettings.url = 'https://api.deepseek.com';
+  const DEFAULT_AI_URL = 'https://api.deepseek.com';
+  const normalizeAiBaseUrl = raw => {
+    let u = String(raw == null ? '' : raw).trim() || DEFAULT_AI_URL;
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    u = u.replace(/\/+$/g, '').replace(/\/(chat\/completions|models)$/i, '').replace(/\/+$/g, '');
+    return u || DEFAULT_AI_URL;
+  };
+  const aiChatEndpoint = raw => normalizeAiBaseUrl(raw) + '/chat/completions';
+  const aiModelsEndpoint = raw => normalizeAiBaseUrl(raw) + '/models';
+  window.ClinicalAi = Object.assign(window.ClinicalAi || {}, {defaultUrl: DEFAULT_AI_URL, normalizeBaseUrl: normalizeAiBaseUrl, chatEndpoint: aiChatEndpoint, modelsEndpoint: aiModelsEndpoint});
   let subject = subjects.includes(savedView.subject) ? savedView.subject : (subjects.includes('诊断学') ? '诊断学' : (subjects[0] || ''));
   let mode = savedView.mode || 'all', query = savedView.query || '', sourceFilter = savedView.sourceFilter || 'all';
   let modeBeforeQuick = null; // 快捷过滤（错题/收藏）进入前的模式快照，用于再点一次取消恢复
@@ -848,9 +861,83 @@
     grid.querySelectorAll('[data-sheet-index]').forEach(b => b.onclick = () => { index=Number(b.dataset.sheetIndex); selected=null; revealed=false; editing=false; save(); render(); });
     $('sheetHint').textContent = (exam.active && !exam.finished ? '考试中：绿色=已答 · ' : '') + (groupLabel ? groupLabel + ' · ' : '') + (list.length ? '显示第' + (start+1) + '～' + end + ' / ' + list.length + '题' : '暂无题目');
   };
+  const renderAiModelOptions = () => {
+    const dl = $('deepseekModelList'); if (!dl) return;
+    const ids = Array.isArray(aiSettings.models) ? aiSettings.models : [];
+    dl.innerHTML = ids.map(m => '<option value="' + esc(String(m)) + '"></option>').join('');
+  };
+  const parseAiModelList = data => {
+    let arr = [];
+    if (Array.isArray(data)) arr = data;
+    else if (data && Array.isArray(data.data)) arr = data.data;
+    else if (data && Array.isArray(data.models)) arr = data.models;
+    const out = [];
+    arr.forEach(item => {
+      let id = typeof item === 'string' ? item : (item && (item.id || item.name || item.model));
+      if (!id) return;
+      id = String(id).trim().replace(/^models\//, '');
+      if (id && !out.includes(id)) out.push(id);
+    });
+    return out;
+  };
+  let aiModelsLoading = false;
+  const fetchAiModels = async (opts) => {
+    opts = opts || {};
+    const keyEl = $('deepseekKey'), urlEl = $('deepseekUrl'), modelEl = $('deepseekModel'), btn = $('fetchAiModels');
+    if (!keyEl || !urlEl) return [];
+    const key = (keyEl.value || '').trim();
+    const base = normalizeAiBaseUrl(urlEl.value);
+    if (!key) { $('aiStatus').textContent = '请先填写 API Key，再获取模型列表'; keyEl.focus(); return []; }
+    if (aiModelsLoading) return [];
+    aiModelsLoading = true;
+    const oldText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '获取中…'; }
+    $('aiStatus').textContent = '正在从 ' + base + '/models 获取模型列表…';
+    aiSettings.key = key; aiSettings.url = base;
+    if (urlEl.value !== base) urlEl.value = base;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    try {
+      const res = await fetch(base + '/models', { method:'GET', headers:{'Accept':'application/json', Authorization:'Bearer ' + key}, signal: ctrl ? ctrl.signal : undefined });
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const msg = data && data.error && data.error.message ? data.error.message : (data && data.message ? data.message : '');
+        if (res.status === 401) throw new Error('API Key 无效（401），请检查后重试');
+        if (res.status === 404) throw new Error('接口地址不支持模型列表（404），请确认 API 地址是否正确（例如以 /v1 结尾）');
+        throw new Error((msg || '接口请求失败') + '（' + res.status + '）');
+      }
+      const ids = parseAiModelList(data);
+      if (!ids.length) throw new Error('接口已响应，但没有返回可用模型，请检查 API 地址或手动填写模型名称');
+      aiSettings.models = ids;
+      aiSettings.modelsUrl = base;
+      const current = (modelEl && modelEl.value ? modelEl.value : '').trim();
+      if (!current || !ids.includes(current)) {
+        aiSettings.model = ids[0];
+        if (modelEl) modelEl.value = ids[0];
+      } else {
+        aiSettings.model = current;
+      }
+      renderAiModelOptions();
+      saveAll();
+      $('aiStatus').textContent = '已获取 ' + ids.length + ' 个模型，当前模型：' + aiSettings.model;
+      return ids;
+    } catch (err) {
+      const msg = err && err.name === 'AbortError' ? '获取模型列表超时，请检查 API 地址与网络' : (err && err.message ? err.message : String(err));
+      $('aiStatus').textContent = '获取模型列表失败：' + msg;
+      if (!opts.silent) console.warn('fetchAiModels failed:', err);
+      return [];
+    } finally {
+      if (timer) clearTimeout(timer);
+      aiModelsLoading = false;
+      if (btn) { btn.disabled = false; btn.textContent = oldText || '获取模型列表'; }
+    }
+  };
   const renderAiConfig = () => {
+    if ($('deepseekUrl')) $('deepseekUrl').value = aiSettings.url || DEFAULT_AI_URL;
     if ($('deepseekKey')) $('deepseekKey').value = aiSettings.key || '';
     if ($('deepseekModel')) $('deepseekModel').value = aiSettings.model || 'deepseek-chat';
+    renderAiModelOptions();
   };
   const reportQuestions = () => list.flatMap(raw => shouldGroup(raw) ? groupMembers(raw) : [raw]).filter(q => progress[q.id] && progress[q.id].answered).slice(0, 120).map(raw => {
     const q=current(raw), p=progress[q.id];
@@ -859,19 +946,20 @@
   const requestAiReport = async () => {
     const key = ($('deepseekKey').value || '').trim();
     const model = ($('deepseekModel').value || 'deepseek-chat').trim();
+    const base = normalizeAiBaseUrl($('deepseekUrl') ? $('deepseekUrl').value : aiSettings.url);
     if (!key) { $('aiStatus').textContent='请先填写 API Key'; $('deepseekKey').focus(); return; }
     const items = reportQuestions();
     if (!items.length) { $('aiStatus').textContent='当前筛选中还没有已作答题目'; return; }
-    aiSettings.key=key; aiSettings.model=model; saveAll();
+    aiSettings.key=key; aiSettings.model=model; aiSettings.url=base; saveAll();
     const report=$('aiReport'); report.hidden=false; report.textContent='正在生成报告…'; $('aiStatus').textContent='请求中'; $('generateReportBtn').disabled=true;
     const stats={subject,filter:groupLabel || (mode==='all'?'全部题目':mode),total:items.length,correct:items.filter(x=>x.correct).length,wrong:items.filter(x=>x.correct===false).length};
     const prompt='你是一名严谨的医学学习教练。请根据以下做题记录生成中文学习报告。要求：1.先概括正确率和主要表现；2.按章节找出薄弱点；3.分析错题中反复出现的知识误区；4.给出按优先级排序的复习计划；5.对明显题干错位或答案待核对的题目提醒“需回看原文件”。不要编造题库没有的医学结论，报告使用清晰的小标题和项目符号。\n统计：'+JSON.stringify(stats)+'\n记录：'+JSON.stringify(items);
     try {
-      const res=await fetch('https://api.deepseek.com/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:'你是医学教育助手，回答仅用于个人学习，遇到不确定内容明确提示核对教材。'},{role:'user',content:prompt}],temperature:0.2,max_tokens:3000})});
+      const res=await fetch(aiChatEndpoint(base),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:'你是医学教育助手，回答仅用于个人学习，遇到不确定内容明确提示核对教材。'},{role:'user',content:prompt}],temperature:0.2,max_tokens:3000})});
       const data=await res.json();
-      if (!res.ok) throw new Error(data.error && data.error.message ? data.error.message : '接口请求失败');
+      if (!res.ok) throw new Error(data.error && data.error.message ? data.error.message : '接口请求失败（' + res.status + '）');
       report.textContent=data.choices && data.choices[0] ? data.choices[0].message.content : '接口未返回报告内容'; $('aiStatus').textContent='报告已生成';
-    } catch (err) { report.textContent='生成失败：'+err.message+'。请检查 API Key、模型名称和网络连接。'; $('aiStatus').textContent='请求失败'; }
+    } catch (err) { report.textContent='生成失败：'+err.message+'。请检查 API 地址、API Key、模型名称和网络连接。'; $('aiStatus').textContent='请求失败'; }
     $('generateReportBtn').disabled=false;
   };
   const groupMembers = raw => {
@@ -1492,7 +1580,8 @@
 
   $('resetQuestionBtn').onclick=()=>{const q=list[index];if(!q)return;const members=shouldGroup(q)?groupMembers(q):[q];members.forEach(item=>{delete progress[item.id];delete groupSelections[item.id];delete pendingSelections[item.id];});clearAutoNext();save();selected=null;revealed=false;render();};
   $('resetRangeBtn').onclick=()=>{if(!list.length)return;const raw=window.prompt('请输入要重置的当前列表题号范围，例如 1-10：','1-'+list.length);if(!raw)return;const m=raw.match(/^(\d+)\s*[-~]\s*(\d+)$/);if(!m){window.alert('范围格式应为 1-10');return;}const start=Math.max(1,Number(m[1])),end=Math.min(list.length,Number(m[2]));for(let i=start-1;i<end;i++)(shouldGroup(list[i])?groupMembers(list[i]):[list[i]]).forEach(item=>{delete progress[item.id];delete groupSelections[item.id];delete pendingSelections[item.id];});clearAutoNext();index=Math.min(start-1,list.length-1);selected=null;revealed=false;save();render();};
-  $('saveAiConfig').onclick=()=>{aiSettings.key=$('deepseekKey').value.trim();aiSettings.model=$('deepseekModel').value.trim()||'deepseek-chat';saveAll();$('aiStatus').textContent='设置已保存到当前浏览器';};
+  $('saveAiConfig').onclick=()=>{const oldUrl=normalizeAiBaseUrl(aiSettings.url);const newUrl=normalizeAiBaseUrl($('deepseekUrl') ? $('deepseekUrl').value : aiSettings.url);const urlChanged=newUrl!==oldUrl;aiSettings.key=$('deepseekKey').value.trim();aiSettings.model=$('deepseekModel').value.trim()||'deepseek-chat';aiSettings.url=newUrl;if(urlChanged){aiSettings.models=[];aiSettings.modelsUrl='';renderAiModelOptions();}if($('deepseekUrl'))$('deepseekUrl').value=aiSettings.url;saveAll();$('aiStatus').textContent='设置已保存到当前浏览器'+(aiSettings.url!==DEFAULT_AI_URL?'（自定义 API 地址）':'');if(urlChanged&&aiSettings.key)fetchAiModels({silent:true});};
+  if($('fetchAiModels'))$('fetchAiModels').onclick=()=>fetchAiModels();
   $('generateReportBtn').onclick=requestAiReport;
   $('sheetJumpBtn').onclick=()=>{const n=Number($('sheetJump').value);if(!Number.isFinite(n)||n<1||n>list.length){$('sheetHint').textContent='请输入1～'+list.length+'之间的题号';return;}index=n-1;selected=null;revealed=false;editing=false;save();render();};
   $('sheetJump').addEventListener('keydown',e=>{if(e.key==='Enter')$('sheetJumpBtn').click();});
@@ -1523,9 +1612,16 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.7') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.8') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
+    if (valid === 'ai') {
+      const savedBase = normalizeAiBaseUrl(aiSettings.url);
+      const hasKey = !!((aiSettings.key || '').trim() || ($('deepseekKey') && ($('deepseekKey').value || '').trim()));
+      if (hasKey && (!Array.isArray(aiSettings.models) || !aiSettings.models.length || normalizeAiBaseUrl(aiSettings.modelsUrl || '') !== savedBase)) {
+        setTimeout(() => { if (settingsPanel === 'ai') fetchAiModels({silent:true}); }, 60);
+      }
+    }
   };
   const closeSettings = (immediate) => { hideOverlay($('settingsPage'), immediate === true); settingsPanel = 'home'; $('mainView').hidden=false; document.body.classList.remove('settings-open'); if(location.hash==='#settings')history.replaceState(null,'',location.pathname+location.search); };
   const openSettings = () => {
