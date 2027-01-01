@@ -1,4 +1,4 @@
-const CACHE = 'clinical-quiz-pwa-20261231-v266';
+const CACHE = 'clinical-quiz-pwa-20270101-v267';
 const ASSETS = [
   "./",
   "./index.html",

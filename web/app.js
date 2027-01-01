@@ -241,8 +241,16 @@
   // ---------- SKP 单题精析（与章节考点库 KB 完全分离） ----------
   const SKP_MANIFEST = window.SINGLE_KNOWLEDGE_MANIFEST || null;
   window.SINGLE_KNOWLEDGE = window.SINGLE_KNOWLEDGE || {};
+  window.SINGLE_KNOWLEDGE_PARTS = window.SINGLE_KNOWLEDGE_PARTS || {};
   window.SINGLE_KNOWLEDGE_CONCEPTS = window.SINGLE_KNOWLEDGE_CONCEPTS || {};
   const skpPending = new Map();
+  const skpPartPending = new Map();
+  const skpPartHash = s => {
+    let h = 2166136261 >>> 0;
+    const str = String(s || '');
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  };
   const skpConceptsLoadedSubjects = new Set();
   const skpConceptsPending = new Map();
   const ensureSkpConcepts = async subj => {
@@ -257,12 +265,27 @@
     skpConceptsPending.set(file, p);
     try { await p; } finally { skpConceptsPending.delete(file); }
   };
-  const ensureSkp = async subj => {
-    if (window.SINGLE_KNOWLEDGE[subj]) return window.SINGLE_KNOWLEDGE[subj];
-    const file = SKP_MANIFEST && SKP_MANIFEST.chunks && SKP_MANIFEST.chunks[subj];
-    if (file) {
-      if (skpPending.has(subj)) { await skpPending.get(subj); return window.SINGLE_KNOWLEDGE[subj] || {}; }
+  const ensureSkp = async (subj, qid) => {
+    // v2.6.7 性能：按题号哈希只加载约 150 题的小分片，避免打开单题精析时解析整科数 MB 的 skp 文件
+    const parts = SKP_MANIFEST && SKP_MANIFEST.parts;
+    const n = parts && Number(parts[subj] || 0);
+    const rel = SKP_MANIFEST && SKP_MANIFEST.chunks && SKP_MANIFEST.chunks[subj];
+    if (n > 0 && qid && rel) {
+      const base = rel.replace(/^skp_q\//, '').replace(/\.js$/, '');
+      const key = base + '_' + String(skpPartHash(qid) % n).padStart(2, '0');
+      const cache = window.SINGLE_KNOWLEDGE_PARTS;
+      if (cache[key]) return cache[key];
+      if (skpPartPending.has(key)) { await skpPartPending.get(key); return cache[key] || {}; }
+      const file = ((SKP_MANIFEST && SKP_MANIFEST.partDir) || 'skp_parts_q') + '/' + key + '.js';
       const p = (async () => { try { await loadScript(file); } catch (_) {} })();
+      skpPartPending.set(key, p);
+      try { await p; } finally { skpPartPending.delete(key); }
+      if (cache[key]) return cache[key];
+    }
+    if (window.SINGLE_KNOWLEDGE[subj]) return window.SINGLE_KNOWLEDGE[subj];
+    if (rel) {
+      if (skpPending.has(subj)) { await skpPending.get(subj); return window.SINGLE_KNOWLEDGE[subj] || {}; }
+      const p = (async () => { try { await loadScript(rel); } catch (_) {} })();
       skpPending.set(subj, p);
       try { await p; } finally { skpPending.delete(subj); }
     }
@@ -1500,7 +1523,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.6') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.7') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
   };
@@ -2529,8 +2552,8 @@
         const curatedFull = cells.join('；');
         return { letter, text, ok, verdict: ok ? '正确' : '错误', why: cells[cells.length - 1] || '', point: '', detail: cells.slice(0, cells.length - 1).join('；'), extra: '', full: curatedFull, curated: true };
       }
-      let extra = String(reasonMap[letter] || '').trim();
-      if (!extra) {
+      let extra = String(sr.classCase || reasonMap[letter] || '').trim();
+      if (!sr.classCase && !extra) {
         const kw = skpKeywordInRationale(text, ratRaw);
         if (kw) {
           extra = skpClauseAround(ratRaw, kw);
@@ -2540,9 +2563,9 @@
           }
         }
       }
-      let why = String(sr.why || '').trim().replace(/^[“"]([^”"]*)[”"]\s*[:：]?\s*/, '');
+      let why = sr.classCase ? '' : String(sr.why || '').trim().replace(/^[“"]([^”"]*)[”"]\s*[:：]?\s*/, '');
       const negativeStem = skpIsNegativeStem(q && q.stem);
-      let point = String(sr.point || '').trim();
+      let point = sr.classCase ? '' : String(sr.point || '').trim();
       if (point) {
         const afterDot = point.replace(/^[^·]*·\s*/, '');
         if (!afterDot || afterDot.length < 6 || afterDot === text || (afterDot.length >= Math.min(text.length - 2, 8) && text.includes(afterDot))) point = '';
@@ -2563,7 +2586,7 @@
         : (ok ? '符合题干，为本题正确答案。' : '不符合题干或本例，为错误选项。');
       if (!why) why = extra || fallbackWhy;
       if (!full) full = fallbackWhy;
-      return { letter, text, ok, verdict: sr.verdict || (ok ? '正确' : '错误'), why, point, detail: extra, extra: '', full, curated: false };
+      return { letter, text, ok, verdict: sr.verdict || (ok ? '正确' : '错误'), why, point, detail: extra, extra: '', full, curated: false, classified: Boolean(sr.classCase) };
     });
   };
   const skpIsComboText = s => String(s || '').split(/[,，、;；]/).map(x => x.trim()).filter(x => x.length >= 2).length >= 2;
@@ -2618,7 +2641,8 @@
         if (skpTextOverlap(know, judge)) judge = r.ok ? '符合题干，为本题正确答案' : '与题干或本例不符';
         return { letter: r.letter, verdict: r.ok ? 'ok' : 'no', cells: [know, judge] };
       });
-      return { title: '选项对比 · 各选项对应疾病 / 概念', cols: ['选项', '核心特征 / 相关知识点', '与本例关系'], rows };
+      const allClassified = opts.every(r => r.classified);
+      return { title: allClassified ? '分类逐项对应 · 每个分类的具体情况' : '选项对比 · 各选项对应疾病 / 概念', cols: allClassified ? ['选项', '该分类对应的具体情况', '与本例关系'] : ['选项', '核心特征 / 相关知识点', '与本例关系'], rows };
     }
     return null;
   };
@@ -2626,13 +2650,14 @@
     if (!Array.isArray(opts) || !opts.length) return null;
     const stem = String((q && q.stem) || '');
     const negative = skpIsNegativeStem(stem);
+    const classified = opts.some(r => r.classified);
     const fallback = r => {
       if (negative) return r.ok ? '本题为反向设问，该项正是「不必要 / 不正确 / 不属于」的一项，故为本题答案。' : '该项本身并非反向设问所指的「不必要 / 不正确」项，故不选。';
       return r.ok ? '符合题干，为本题正确答案。' : '不符合题干或本例，为错误选项。';
     };
     return {
-      title: negative ? '选项逐项精析 · 每个选项的相关知识点与「为何不选 / 应选」' : '选项逐项精析 · 每个选项的相关知识点与判断依据',
-      cols: ['选项', '相关知识点 / 为什么选或不选'],
+      title: classified ? '各分类对应情况 · 每个分类/选项的具体情况' : (negative ? '选项逐项精析 · 每个选项的相关知识点与「为何不选 / 应选」' : '选项逐项精析 · 每个选项的相关知识点与判断依据'),
+      cols: classified ? ['选项', '该分类对应的具体情况'] : ['选项', '相关知识点 / 为什么选或不选'],
       rows: opts.map(r => {
         let content = String(r.full || '').trim();
         if (!content) {
@@ -2689,7 +2714,7 @@
   const renderSkp = async (q) => {
     const body = $('skpBody');
     const subj = q.subject || subject;
-    const [skpMap] = await Promise.all([ensureSkp(subj)]);
+    const [skpMap] = await Promise.all([ensureSkp(subj, q.id)]);
     const sq = skpMap[q.id] || null;
     const plus = skpAnalysisOf(q);
     const kpId = (sq && sq.kpId) || q.kpId;
