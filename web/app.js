@@ -460,7 +460,7 @@
       if (im.complete && im.naturalWidth === 0) markBroken(im);
     });
   };
-  const renderQuestionImages = q => questionImages(q).map(img => '<figure class="question-image"><button type="button" class="question-image-open" data-question-image="'+esc(img.src)+'" aria-label="查看题目配图原图"><img src="'+esc(img.src)+'" alt="'+esc(img.alt || '题目配图')+'"'+(img.width && img.height ? ' width="'+Number(img.width)+'" height="'+Number(img.height)+'"' : '')+'></button><figcaption>题目配图 · 点击查看原图</figcaption></figure>').join('');
+  const renderQuestionImages = q => questionImages(q).map(img => '<figure class="question-image"><button type="button" class="question-image-open" data-question-image="'+esc(img.src)+'" aria-label="查看题目配图原图"><img src="'+esc(img.src)+'" alt="'+esc(img.alt || '题目配图')+'"'+(img.width && img.height ? ' width="'+Number(img.width)+'" height="'+Number(img.height)+'"' : '')+'></button><figcaption>'+esc(img.caption || '题目配图 · 点击查看原图')+'</figcaption></figure>').join('');
   const persistCounts = () => {
     const sq = subjectQs();
     let withAns = 0, done = 0, wrong = 0, correct = 0, unans = 0, missing = 0, review = 0, repair = 0, fav = 0, graded = 0, gradedOk = 0;
@@ -1612,7 +1612,7 @@
     panels.forEach(p => { p.hidden = p.dataset.settingsPanel !== valid; });
     const title = SETTINGS_PANEL_TITLES[valid] || '设置';
     if ($('settingsHeadingTitle')) $('settingsHeadingTitle').textContent = title;
-    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.10') : (subject + ' · ' + title);
+    if ($('settingsSubjectLabel')) $('settingsSubjectLabel').textContent = valid === 'home' ? (subject + ' · ' + totalQuestionCount.toLocaleString('zh-CN') + ' 道题 · v2.6.11') : (subject + ' · ' + title);
     if ($('settingsVer')) $('settingsVer').hidden = valid !== 'home';
     if ($('settingsPage')) $('settingsPage').scrollTop = 0;
     if (valid === 'ai') {
